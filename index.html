@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>数理千知 | 数学学习资料与题库</title>
+    <script src="theme.js?v=20260622-dark-mode"></script>
+    <link rel="stylesheet" href="styles.css?v=20260811-compact-topic-reader" />
+    <link rel="stylesheet" href="styles/observatory-tokens.css">
+    <link rel="stylesheet" href="styles/shuli-motion.css">
+    <link rel="stylesheet" href="styles/observatory-shell.css">
+    <link rel="stylesheet" href="styles/observatory-home.css">
+    <link rel="stylesheet" href="styles/observatory-study.css?v=20260811-compact-topic-reader">
+    <link rel="stylesheet" href="styles/learning-cosmos.css?v=20260811-day-contrast-v2">
+    <link rel="stylesheet" href="styles/learning-universe-archive.css">
+    <link rel="stylesheet" href="styles/observatory-content.css">
+    <link rel="stylesheet" href="styles/question-selection.css?v=20260716-selection-state">
+    <link rel="stylesheet" href="styles/mechanical-courier.css?v=20260811-qingshan-day">
+    <link rel="stylesheet" href="styles/community.css?v=20260811-topic-ranking">
+    <link rel="stylesheet" href="styles/materials-harbor.css?v=20260717-materials-3d-cosmos-v24">
+    <link rel="stylesheet" href="styles/materials-archive.css?v=20260811-mechanical-dial-v2">
+    <link rel="stylesheet" href="styles/focus-center.css?v=20260807-time-sand">
+    <link rel="stylesheet" href="styles/workspace-ui.css">
+    <link rel="stylesheet" href="styles/account-access.css">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["$", "$"], ["\\(", "\\)"]],
+          displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+          processEscapes: true,
+          macros: {
+            xlongequal: ["\\overset{#2}{=}", 2, ""],
+          },
+        },
+        options: {
+          skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+        },
+        startup: {
+          pageReady: () =>
+            MathJax.startup.defaultPageReady().then(() => {
+              window.typesetSiteMath = (root) => MathJax.typesetPromise([root]);
+              document.body.classList.add("math-ready");
+            }),
+        },
+      };
+    </script>
+    <script defer src="math-fallback.js?v=20260620-question-math"></script>
+    <script async id="MathJax-script" src="/vendor/mathjax/tex-mml-chtml.js"></script>
+  </head>
+  <body>
+    <a class="obs-skip-link" href="#mainContent">跳到主要内容</a>
+    <div class="obs-shell">
+      <div class="obs-ambient" aria-hidden="true"></div>
+      <canvas class="home-space-scene" data-home-space-scene aria-hidden="true"></canvas>
+    <header class="topbar obs-topbar">
+      <a class="brand" href="#home" aria-label="返回数理千知首页">
+        <span class="brand-mark">
+          <img src="assets/shuli-qianzhi-logo.png?v=20260621-crane-source" alt="" />
+        </span>
+        <span>
+          <strong>数理千知</strong>
+          <small>MATH CRANE STUDIO</small>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#home" data-route-link="home" data-primary-nav="home" data-motion-effect="hover-ripple">首页</a>
+        <a href="#map" data-route-link="map" data-primary-nav="map" data-motion-effect="hover-ripple">学习宇宙</a>
+        <a href="#practice" data-route-link="practice" data-primary-nav="practice" data-motion-effect="hover-ripple">题库</a>
+        <a href="./workspace.html" data-primary-nav="magic-notebook" data-motion-effect="hover-ripple">魔法笔记</a>
+        <a href="#materials" data-route-link="materials" data-primary-nav="materials" data-motion-effect="hover-ripple">资料库</a>
+        <a href="#community" data-route-link="community" data-primary-nav="community" data-motion-effect="hover-ripple">社区</a>
+      </nav>
+      <div class="topbar-tools">
+        <button class="theme-toggle" type="button" data-theme-toggle data-motion-effect="orbit-turn" aria-label="切换深色模式" aria-pressed="false">
+          <span class="theme-toggle-orbit" data-motion-orbit aria-hidden="true"></span>
+          <span data-theme-label>深色</span>
+        </button>
+        <button id="authButton" class="topbar-action" type="button" data-motion-effect="press">登录</button>
+      </div>
+    </header>
+    <div class="warp-overlay" aria-hidden="true">
+      <div class="warp-ripple warp-ripple-one"></div>
+      <div class="warp-ripple warp-ripple-two"></div>
+      <div class="warp-core"></div>
+    </div>
+    <div id="authModal" class="auth-modal" hidden>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <button id="authClose" class="auth-close" type="button" aria-label="关闭账号窗口">×</button>
+        <h2 id="authTitle">登录数理千知</h2>
+        <p id="authIntro">使用已有账号登录，或凭邀请码注册。</p>
+        <div id="authModes" class="auth-modes" role="group" aria-label="登录或注册">
+          <button id="authLoginMode" type="button" aria-pressed="true">登录</button>
+          <button id="registerSubmit" type="button" aria-pressed="false">邀请码注册</button>
+        </div>
+        <form id="authForm" class="auth-form">
+          <label id="inviteField" hidden>邀请码
+            <input id="authInviteCode" type="text" placeholder="粘贴一次性邀请码" spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="64" disabled />
+          </label>
+          <label>邮箱
+            <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
+          </label>
+          <label>密码
+            <input id="authPassword" type="password" autocomplete="current-password" placeholder="输入密码" required />
+          </label>
+          <button id="loginSubmit" class="button primary" type="submit">登录</button>
+        </form>
+        <div id="accountPanel" class="account-panel" hidden>
+          <div>
+            <strong id="accountName">未登录</strong>
+            <span id="accountRole">访客</span>
+            <small id="accountLevel">等级：未入门</small>
+          </div>
+          <div class="auth-actions">
+            <button id="upgradeAccount" class="button primary" type="button" hidden>升级账号</button>
+            <button id="logoutAccount" class="button ghost" type="button">退出登录</button>
+          </div>
+        </div>
+        <section id="invitationPanel" class="invite-panel" hidden aria-label="注册邀请码">
+          <header><h3>注册邀请码</h3><button id="issueInvitation" type="button" class="button primary small">生成邀请码</button></header>
+          <p>每个码限 1 人注册，7 天内有效。完整邀请码仅在生成时显示。</p>
+          <div id="invitationResult" hidden>
+            <label>新邀请码<input id="invitationCode" readonly spellcheck="false" autocomplete="off" /></label>
+            <div class="auth-actions">
+              <button id="copyInvitation" type="button" class="button ghost small">复制邀请码</button>
+              <button id="copyInviteLink" type="button" class="button ghost small">复制邀请链接</button>
+            </div>
+          </div>
+          <details id="inviteHistory"><summary>邀请码记录</summary>
+            <ul id="invitationList"></ul>
+          </details>
+          <details id="issuerControls" hidden>
+            <summary>发码权限</summary>
+            <p>输入已注册成员的邮箱。获授权的成员可以生成和撤销自己的邀请码。</p>
+            <form id="issuerForm">
+              <label class="sr-only" for="issuerEmail">成员登录邮箱</label>
+              <input type="email" id="issuerEmail" placeholder="成员登录邮箱" maxlength="254" required autocomplete="off" />
+              <button class="button ghost small" type="submit">授权发码</button>
+            </form>
+            <ul id="issuerList"></ul>
+          </details>
+        </section>
+        <details id="accountIssuerPanel" class="account-issuer-panel" hidden>
+          <summary>批量创建账号与重置密码</summary>
+          <label>每行填写一个邮箱和初始密码
+            <textarea id="accountBatchInput" rows="3" placeholder="student@example.com, 初始密码"></textarea>
+          </label>
+          <button id="issueAccounts" class="button ghost small" type="button">批量创建 / 重置密码</button>
+        </details>
+        <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <main id="mainContent" class="obs-main">
+      <section id="homeView" class="view is-active" aria-labelledby="homeTitle">
+        <div id="observationHero" class="observation-hero">
+          <div class="observation-scroll" aria-hidden="true"><span></span></div>
+          <div class="studio-copy">
+            <p class="eyebrow">我的学习工作台</p>
+            <h1 id="homeTitle" class="visually-hidden">数理千知</h1>
+            <h2 id="homeGreeting">欢迎回来，今天从一件小事开始。</h2>
+            <p id="homeActionSummary" class="observation-action-summary">选择一条路线，系统会把题目、资料与复盘串联起来。</p>
+            <div class="hero-actions">
+              <a class="button primary tunnel-button home-universe-action" href="#map" data-route-link="map" data-motion-effect="hover-ripple">进入学习宇宙</a>
+              <a class="button ghost" href="#practice" data-route-link="practice">开始做题</a>
+              <a class="home-notebook-link" href="workspace.html">打开笔记 <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="observation-signal" aria-label="今日学习状态">
+              <span><i aria-hidden="true"></i>学习数据已就绪</span>
+              <small>本地即时保存 · 登录后自动同步</small>
+            </div>
+          </div>
+          <aside id="observationProgress" class="observation-progress" aria-label="当前学习状态">
+            <button id="observationProgressRing" class="observation-progress-ring observation-avatar" type="button" aria-label="更换头像，外圈表示已有作答的正确率">
+              <span class="observation-progress-orbit" aria-hidden="true"></span>
+              <span class="observation-avatar-core" aria-hidden="true">
+                <img id="homeAvatarImage" alt="" hidden>
+                <span id="homeAvatarDefault">千</span>
+              </span>
+              <span class="observation-avatar-edit" aria-hidden="true">编辑</span>
+            </button>
+            <div class="observation-identity">
+              <p id="homeTitleBadge">入门观察者</p>
+              <h2 id="homeRouteFocus">尚未选择路线</h2>
+              <span class="observation-mastery-label">作答正确率 <strong id="observationMastery" aria-live="polite" aria-atomic="true">—</strong></span>
+            </div>
+            <dl class="studio-metrics">
+              <div><dt>已答</dt><dd id="homeAnsweredMetric">0</dd></div>
+              <div><dt>复盘</dt><dd id="homeReviewMetric">0</dd></div>
+              <div><dt>XP</dt><dd id="homeXpMetric">0</dd></div>
+            </dl>
+          </aside>
+        </div>
+        <div class="observation-rail" aria-label="今日观测台">
+          <button class="observation-rail-item" type="button" data-home-action="route">
+            <span class="observation-rail-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 25h22M8 21l5-6 6 2 6-11M21 6h4v4"/><circle cx="13" cy="15" r="2"/><circle cx="19" cy="17" r="2"/></svg></span>
+            <div><h2>继续学习</h2>
+            <p id="homeRouteSummary">先选路线，开第一组题。</p>
+            <small>进入学习路径</small></div>
+          </button>
+          <button id="observationReviewQueue" class="observation-rail-item" type="button" data-home-action="review">
+            <span class="observation-rail-icon is-mint" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 11a10 10 0 1 0 1 10M24 5v7h-7M16 10v7l4 3"/></svg></span>
+            <div><h2>待复盘</h2>
+            <p id="homeRecentSummary">暂无学习痕迹。</p>
+            <small>回到需要巩固的内容</small></div>
+          </button>
+          <section id="observationRecentMaterials" class="observation-rail-item observation-recent-list" data-home-action="materials">
+            <span class="observation-rail-icon is-warm" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h13l7 7v14H6zM19 6v8h7M11 19h10M11 23h7"/></svg></span>
+            <div><h2>最近资料</h2>
+            <div id="homeMaterialSummary"><p>还没有最近打开的资料。</p></div>
+            <button class="observation-material-link" type="button" data-home-action="materials">打开资料库</button></div>
+          </section>
+        </div>
+
+        <section class="content-band" aria-labelledby="latestTitle">
+          <div class="section-heading">
+            <h2 id="latestTitle">最近更新</h2>
+          </div>
+          <div class="post-grid">
+            <article class="post-card"><p class="post-meta">高等数学 · 导数与微分</p><h3>割线如何变成切线</h3><p>固定抛物线上的一点，让另一点沿曲线向它靠近。</p><a class="text-link" href="material-reader.html?id=postgrad-secant">在线阅读</a></article>
+            <article class="post-card"><p class="post-meta">实变函数 · 集合与测度</p><h3>稠密的集合也能很小吗</h3><p>用一段越来越短的区间序列覆盖所有有理数。</p><a class="text-link" href="material-reader.html?id=real-countable">在线阅读</a></article>
+            <article class="post-card"><p class="post-meta">数据分析 · 描述统计</p><h3>一次离群值改变了什么</h3><p>比较五次运行耗时的均值与中位数。</p><a class="text-link" href="material-reader.html?id=data-mean">在线阅读</a></article>
+          </div>
+        </section>
+      </section>
+
+      <section id="learningMapView" class="view" aria-label="学习星系">
+        <div id="learningCosmos" class="learning-cosmos" aria-busy="true">
+          <canvas id="learningCosmosCanvas" aria-label="可旋转、缩放和拖动星点的三维学习宇宙" tabindex="0"></canvas>
+          <div class="learning-cosmos-vignette" aria-hidden="true"></div>
+
+          <div class="learning-cosmos-toolbar" aria-label="星系视图控制">
+            <button id="learningCosmosBack" class="button ghost small" type="button" hidden>返回全景</button>
+            <button id="learningCosmosReset" class="button ghost small" type="button">重置视角</button>
+            <span class="learning-cosmos-hint" aria-hidden="true">拖动星点 · 滚轮穿行 · 双击聚焦</span>
+          </div>
+
+          <div id="learningCosmosTooltip" class="learning-cosmos-tooltip" role="status" aria-live="polite" hidden>
+            <span data-cosmos-tooltip-kind>学习星系</span>
+            <strong data-cosmos-tooltip-title></strong>
+            <small data-cosmos-tooltip-meta></small>
+            <div class="learning-cosmos-tooltip-stats" aria-label="学科资料概览">
+              <span><b data-cosmos-tooltip-notes>0</b><small>笔记</small></span>
+              <span><b data-cosmos-tooltip-materials>0</b><small>资料</small></span>
+              <span><b data-cosmos-tooltip-journals>0</b><small>魔法笔记</small></span>
+              <span><b data-cosmos-tooltip-mastery>0%</b><small>掌握</small></span>
+            </div>
+          </div>
+
+          <div id="learningCosmosActions" class="learning-cosmos-actions" aria-label="所选章节操作" hidden>
+            <span class="learning-cosmos-actions-label" data-cosmos-actions-label>选择章节后继续</span>
+            <button class="button small" type="button" data-cosmos-action="practice">进入题库</button>
+            <button class="button small" type="button" data-cosmos-action="material">查看资料</button>
+            <button class="button small" type="button" data-cosmos-action="review">开始复盘</button>
+          </div>
+
+          <div class="learning-cosmos-accessible-controls sr-only">
+            <nav aria-label="学习星系"><h2>学习星系</h2><ul id="learningCosmosGalaxyList" class="learning-cosmos-list"></ul></nav>
+            <nav aria-label="星系章节"><h2>章节</h2><ul id="learningCosmosChapterList" class="learning-cosmos-list"></ul></nav>
+            <aside id="learningCosmosDetail" class="learning-cosmos-detail" aria-live="polite"><p>选择一颗星进入对应学习路线。</p></aside>
+          </div>
+
+          <div id="learningCosmosFallback" class="learning-cosmos-fallback" hidden>
+            <div class="learning-cosmos-fallback-panel">
+              <p class="eyebrow">2.5D STARFIELD</p>
+              <h2>正在点亮弹性星空</h2>
+              <p>拖动星点探索学科关系，轻触星系聚焦并展开章节。</p>
+              <nav class="learning-cosmos-fallback-routes" aria-label="简化学习星图">
+                <ul id="learningCosmosFallbackList" class="learning-cosmos-fallback-list"></ul>
+              </nav>
+            </div>
+            <div id="learningCosmosLegacyFallback" class="learning-cosmos-legacy-fallback" hidden>
+              <div id="learningMapShell" hidden aria-live="polite"></div>
+            </div>
+          </div>
+
+          <aside id="learningUniverseArchive" class="learning-universe-archive" role="dialog" aria-labelledby="learningUniverseArchiveTitle" aria-describedby="learningUniverseArchiveMeta" aria-modal="false" aria-busy="false" hidden>
+            <div class="learning-universe-archive-glow" aria-hidden="true"></div>
+            <header class="learning-universe-archive-header">
+              <div>
+                <p class="eyebrow">SUBJECT HOLOGRAM · 学科全息档案</p>
+                <h2 id="learningUniverseArchiveTitle">学科资料</h2>
+                <p id="learningUniverseArchiveMeta">正在读取星球轨迹</p>
+              </div>
+              <button id="learningUniverseArchiveClose" class="learning-universe-archive-close" type="button" aria-label="关闭学科档案">×</button>
+            </header>
+
+            <div id="learningUniverseArchiveCounts" class="learning-universe-archive-counts" aria-label="档案数量"></div>
+
+            <div class="learning-universe-archive-tabs" role="tablist" aria-label="学科档案分类">
+              <button id="learningUniverseTabOverview" type="button" role="tab" data-archive-tab="overview" aria-controls="learningUniversePanelOverview" aria-selected="true">概览</button>
+              <button id="learningUniverseTabNotes" type="button" role="tab" data-archive-tab="notes" aria-controls="learningUniversePanelNotes" aria-selected="false" tabindex="-1">笔记</button>
+              <button id="learningUniverseTabResources" type="button" role="tab" data-archive-tab="resources" aria-controls="learningUniversePanelResources" aria-selected="false" tabindex="-1">资料</button>
+              <button id="learningUniverseTabJournals" type="button" role="tab" data-archive-tab="journals" aria-controls="learningUniversePanelJournals" aria-selected="false" tabindex="-1">魔法笔记</button>
+            </div>
+
+            <div class="learning-universe-archive-body">
+              <section id="learningUniversePanelOverview" role="tabpanel" aria-labelledby="learningUniverseTabOverview" data-archive-panel="overview">
+                <div data-archive-overview></div>
+              </section>
+              <section id="learningUniversePanelNotes" role="tabpanel" aria-labelledby="learningUniverseTabNotes" data-archive-panel="notes" hidden>
+                <div class="learning-universe-archive-list" data-archive-list="notes"></div>
+              </section>
+              <section id="learningUniversePanelResources" role="tabpanel" aria-labelledby="learningUniverseTabResources" data-archive-panel="resources" hidden>
+                <div id="learningUniverseResourceBay" class="learning-universe-resource-bay" aria-label="学科资料舱"></div>
+              </section>
+              <section id="learningUniversePanelJournals" role="tabpanel" aria-labelledby="learningUniverseTabJournals" data-archive-panel="journals" hidden>
+                <div class="learning-universe-archive-list" data-archive-list="journals"></div>
+              </section>
+            </div>
+
+            <p id="learningUniverseArchiveStatus" class="learning-universe-archive-status" role="status" aria-live="polite">选择一颗星球，展开它的学习档案。</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="materialsView" class="view" aria-labelledby="materialsArchiveTitle">
+
+        <div id="materialsGate" class="access-gate" hidden>
+          <h2>登录后可查阅资料库</h2>
+          <p>已有账号请登录，新成员可凭邀请码注册。</p>
+          <button class="button primary" type="button" data-open-auth>登录</button>
+        </div>
+
+        <div class="material-layout material-library">
+          <div id="materialHarborApp" aria-live="polite"></div>
+          <section class="reference-shelf" aria-labelledby="bookShelfTitle">
+            <div class="material-column-head">
+              <div>
+                <p class="post-meta">Reference shelf</p>
+                <h2 id="bookShelfTitle">推荐书目书架</h2>
+              </div>
+              <span>仅供学习参考，不可做商业用途</span>
+            </div>
+            <div id="bookShelf" class="book-shelf"></div>
+          </section>
+
+          <div id="materialAdminPanel" class="material-admin-panel" hidden>
+            <div class="import-title">
+              <strong>站长资料接口</strong>
+              <span>Obsidian Markdown / 推荐书目</span>
+            </div>
+            <div class="material-admin-grid">
+              <label>
+                上传 Obsidian Markdown
+                <input id="materialMarkdownImport" type="file" accept=".md,text/markdown,text/plain" />
+              </label>
+              <label>
+                课程/专栏
+                <input id="materialUploadCourse" type="text" placeholder="如 实变函数、数学一" />
+              </label>
+              <label>
+                书名
+                <input id="bookTitleInput" type="text" placeholder="如 数学分析习题集" />
+              </label>
+              <label>
+                所属科目
+                <input id="bookCourseInput" type="text" placeholder="如 高等数学" />
+              </label>
+              <label>
+                百度网盘链接
+                <input id="bookLinkInput" type="url" placeholder="https://pan.baidu.com/..." />
+              </label>
+              <button id="addBookLink" class="button primary small" type="button">添加到书架</button>
+            </div>
+            <p id="materialAdminStatus" class="import-status">Markdown 上传接口已预留；添加书目后会以书籍封面卡片展示链接。</p>
+          </div>
+
+          <div class="material-track-tabs material-module-grid" aria-label="资料板块">
+            <button class="material-track-chip material-module-card is-active" type="button" data-material-track-filter="undergraduate" data-motion-effect="select-trace">
+              <strong>本科课程</strong>
+              <span>高数、线代、实变、数据分析等课程资料</span>
+            </button>
+            <button class="material-track-chip material-module-card" type="button" data-material-track-filter="postgraduate" data-motion-effect="select-trace">
+              <strong>考研专区</strong>
+              <span>数学、英语、政治与经验复盘统一收纳</span>
+            </button>
+            <button class="material-track-chip material-module-card" type="button" data-material-track-filter="cet" data-motion-effect="select-trace">
+              <strong>四六级备考</strong>
+              <span>词汇、阅读、听力、写作模板</span>
+            </button>
+            <button class="material-track-chip material-module-card" type="button" data-material-track-filter="modeling" data-motion-effect="select-trace">
+              <strong>数学建模</strong>
+              <span>论文、模型、代码与竞赛经验</span>
+            </button>
+            <button class="material-track-chip material-module-card" type="button" data-material-track-filter="senior-talk" data-motion-effect="select-trace">
+              <strong>学长学姐说</strong>
+              <span>学习路径、考研经历与避坑分享</span>
+            </button>
+          </div>
+
+          <div class="material-top-actions">
+            <div class="material-controls" aria-label="资料检索与专栏筛选">
+              <label class="material-search">
+                检索资料
+                <input id="materialSearchInput" type="search" placeholder="输入关键词，如 实变、ANOVA、大学物理、近代史纲" />
+              </label>
+              <div class="material-course-tabs" aria-label="课程专栏">
+                <button class="material-course-chip is-active" type="button" data-material-course="all">全部专栏</button>
+                <button class="material-course-chip" type="button" data-material-course="高等数学">高等数学</button>
+                <button class="material-course-chip" type="button" data-material-course="线性代数">线性代数</button>
+                <button class="material-course-chip" type="button" data-material-course="概率论">概率论</button>
+                <button class="material-course-chip" type="button" data-material-course="实变函数">实变函数</button>
+                <button class="material-course-chip" type="button" data-material-course="数据分析">数据分析</button>
+                <button class="material-course-chip" type="button" data-material-course="大学物理">大学物理</button>
+                <button class="material-course-chip" type="button" data-material-course="近代史纲">近代史纲</button>
+                <button class="material-course-chip" type="button" data-material-course="考研数学">考研数学</button>
+                <button class="material-course-chip" type="button" data-material-course="考研高数">考研高数</button>
+                <button class="material-course-chip" type="button" data-material-course="考研英语">考研英语</button>
+                <button class="material-course-chip" type="button" data-material-course="考研政治">考研政治</button>
+                <button class="material-course-chip" type="button" data-material-course="四六级">四六级</button>
+                <button class="material-course-chip" type="button" data-material-course="数学建模">数学建模</button>
+                <button class="material-course-chip" type="button" data-material-course="经验分享">经验分享</button>
+              </div>
+              <span id="materialResultCount" class="material-result-count">3 份资料</span>
+            </div>
+            <a class="button primary material-submit-link" href="material-submit.html">投稿资料</a>
+          </div>
+
+          <div id="materialEmpty" class="empty-state material-empty obs-empty" hidden>
+            没有匹配的资料，换个关键词或切回全部专栏试试。
+          </div>
+
+          <div id="materialColumns" class="material-columns">
+            <section class="material-column" data-material-column="高等数学" data-material-track="undergraduate">
+              <div class="material-column-head"><h2>高等数学</h2><span>1 份资料</span></div>
+              <div class="material-column-list obs-archive-list">
+                <article class="material-card obs-archive-row" data-material-course="高等数学">
+                  <div><p class="post-meta">导数与微分</p><h2>割线如何变成切线</h2><p>固定抛物线上的一点，让另一点沿曲线向它靠近。</p></div>
+                  <div class="card-actions"><a class="button primary small" href="material-reader.html?id=postgrad-secant">在线阅读</a><a href="#practice" class="button ghost small" data-jump-course="高等数学">配套题目</a></div>
+                </article>
+              </div>
+            </section>
+            <section class="material-column" data-material-column="实变函数" data-material-track="undergraduate">
+              <div class="material-column-head"><h2>实变函数</h2><span>1 份资料</span></div>
+              <div class="material-column-list obs-archive-list">
+                <article class="material-card obs-archive-row" data-material-course="实变函数">
+                  <div><p class="post-meta">集合与测度</p><h2>稠密的集合也能很小吗</h2><p>用一段越来越短的区间序列覆盖所有有理数。</p></div>
+                  <div class="card-actions"><a class="button primary small" href="material-reader.html?id=real-countable">在线阅读</a><a href="#practice" class="button ghost small" data-jump-course="实变函数">配套题目</a></div>
+                </article>
+              </div>
+            </section>
+            <section class="material-column" data-material-column="数据分析" data-material-track="undergraduate">
+              <div class="material-column-head"><h2>数据分析</h2><span>1 份资料</span></div>
+              <div class="material-column-list obs-archive-list">
+                <article class="material-card obs-archive-row" data-material-course="数据分析">
+                  <div><p class="post-meta">描述统计</p><h2>一次离群值改变了什么</h2><p>比较五次运行耗时的均值与中位数。</p></div>
+                  <div class="card-actions"><a class="button primary small" href="material-reader.html?id=data-mean">在线阅读</a><a href="#practice" class="button ghost small" data-jump-course="数据分析">配套题目</a></div>
+                </article>
+              </div>
+            </section>
+          </div>
+          <section class="community-material-section" aria-labelledby="communityMaterialTitle">
+            <div class="material-column-head">
+              <div>
+                <p class="post-meta">Community library</p>
+                <h2 id="communityMaterialTitle">同学投稿资料</h2>
+              </div>
+              <span id="communityMaterialCount">0 份</span>
+            </div>
+            <div id="communityMaterialList" class="community-material-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="practiceView" class="view obs-practice-stage" aria-labelledby="practiceTitle">
+        <header class="practice-header">
+          <h1 id="practiceTitle">题库</h1>
+          <div class="stats-row" aria-label="刷题统计">
+            <div class="stat-box">
+              <span id="statTotal">0</span>
+              <small>题目</small>
+            </div>
+            <div class="stat-box">
+              <span id="statDone">0</span>
+              <small>已练</small>
+            </div>
+            <div class="stat-box">
+              <span id="statRate">0%</span>
+              <small>正确率</small>
+            </div>
+          </div>
+          <div class="practice-toolbar" aria-label="题库工具">
+            <div class="practice-control" data-practice-control>
+              <button id="practiceControlToggle" class="practice-control-toggle" type="button" aria-expanded="false" aria-controls="practiceControlPanel">
+                <span class="practice-control-label">模式</span>
+                <span class="practice-control-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div id="practiceControlPanel" class="practice-control-panel obs-filter-rail" hidden>
+                <div class="practice-mode-tabs" aria-label="练习模式">
+                  <button class="practice-mode-button is-active" type="button" data-practice-mode="random">随机练习</button>
+                  <button class="practice-mode-button" type="button" data-practice-mode="assemble">选题组卷</button>
+                  <button class="practice-mode-button" type="button" data-practice-mode="bookmarks">错题收藏</button>
+                </div>
+              </div>
+            </div>
+            <button id="practiceFiltersToggle" class="button ghost small" type="button" aria-expanded="false" aria-controls="practiceFilters">筛选</button>
+            <button id="practiceIndexToggle" class="button ghost small" type="button" aria-expanded="true" aria-controls="practiceQuestionIndex">题目索引</button>
+          </div>
+        </header>
+
+        <div id="practiceGate" class="access-gate" hidden>
+          <h2>登录后可进入题库</h2>
+          <p>登录或凭邀请码注册后，即可练习、收藏和组卷。</p>
+          <button class="button primary" type="button" data-open-auth>登录</button>
+        </div>
+
+        <div id="memberNotice" class="member-notice" hidden>
+          <strong>登录模式</strong>
+          <span>题库已开放，上传入口仅站长可见。</span>
+          <button class="button primary small" type="button" data-upgrade-inline hidden>升级账号</button>
+        </div>
+
+        <div class="practice-layout">
+          <aside id="practiceFilters" class="filters" aria-label="题库筛选" hidden>
+            <label>
+              搜索题目
+              <input id="searchInput" type="search" placeholder="输入关键词，如 极限、矩阵" />
+            </label>
+            <label>
+              课程
+              <select id="courseFilter"></select>
+            </label>
+            <label>
+              章节
+              <select id="chapterFilter"></select>
+            </label>
+            <label>
+              难度
+              <select id="difficultyFilter"></select>
+            </label>
+            <div class="filter-actions">
+              <button id="resetFilters" class="button ghost small" type="button">重置</button>
+              <button id="showBookmarks" class="button ghost small" type="button">只看收藏</button>
+            </div>
+            <div id="memberTools" class="member-tools" aria-label="练习与导出工具">
+              <div class="import-title">
+                <strong>练习工具</strong>
+                <span id="membershipLabel">登录开放</span>
+              </div>
+              <button id="startRandomPractice" class="button primary small" type="button" data-practice-tool="random" data-motion-effect="hover-ripple">开始随机练习</button>
+              <div class="selection-actions" aria-label="选题导出" data-practice-tool="assemble">
+                <button id="selectAllVisible" class="button ghost small" type="button">全选当前筛选</button>
+                <button id="clearSelection" class="button ghost small" type="button">清空选择</button>
+              </div>
+              <div class="selection-actions export-actions" aria-label="习题册生成" data-practice-tool="assemble">
+                <button id="printQuestionBook" class="button primary small" type="button">打印/PDF习题册</button>
+                <button id="exportWordBook" class="button ghost small" type="button">导出 Word</button>
+              </div>
+              <button id="exportQuestions" class="button ghost small" type="button" data-practice-tool="assemble">导出 ExBook 数据</button>
+              <span id="selectionStatus" class="selection-status" data-practice-tool="assemble">已选择 0 道</span>
+              <p class="selection-status" data-practice-tool="bookmarks">本模式会优先展示收藏题和错题，适合复盘薄弱点。</p>
+              <button id="upgradeFromTools" class="button primary small" type="button" hidden>升级账号</button>
+            </div>
+            <details class="import-tools" aria-label="题库导入管理">
+              <summary>题库导入管理</summary>
+              <div class="import-title">
+                <strong>站长上传</strong>
+                <span id="importCount">0 道本地导入</span>
+              </div>
+              <label class="file-import">
+                <span>上传 CSV/JSON</span>
+                <input id="questionImport" type="file" accept=".csv,.json,text/csv,application/json" />
+              </label>
+              <label>
+                导入方式
+                <select id="importMode">
+                  <option value="append">追加或覆盖同 ID</option>
+                  <option value="replace">替换本地导入</option>
+                </select>
+              </label>
+              <div class="import-actions">
+                <button id="downloadTemplate" class="button ghost small" type="button">下载模板</button>
+                <button id="clearImported" class="button ghost small" type="button">清空导入</button>
+              </div>
+              <p id="importStatus" class="import-status">可先下载模板，再用表格填写题目。</p>
+            </details>
+          </aside>
+
+          <section class="question-stage">
+            <div id="questionPanel" class="question-panel"></div>
+          </section>
+
+          <aside id="practiceQuestionIndex" class="question-list-panel" aria-label="题目列表">
+            <div class="list-heading">
+              <h2>题目列表</h2>
+              <span id="matchCount">0 道</span>
+            </div>
+            <div id="questionList" class="question-list"></div>
+            <p id="questionStatus" class="obs-question-status" aria-live="polite">等待选择题目。</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="discussionView" class="view" aria-labelledby="discussionTitle">
+        <div class="page-intro community-intro">
+          <div>
+            <h1 id="discussionTitle">社区</h1>
+            <p>找解法、交流经验、一起解决问题</p>
+          </div>
+        </div>
+
+        <nav class="community-section-nav" aria-label="社区栏目">
+          <a href="#community" data-route-link="community" data-community-section="discussion">问答讨论</a>
+          <a href="#bounty" data-route-link="bounty" data-community-section="bounty">悬赏协作</a>
+          <a href="#community-ranking" data-route-link="community-ranking" data-community-section="ranking">夯拉榜</a>
+        </nav>
+
+        <div id="discussionGate" class="access-gate" hidden>
+          <h2>登录后可进入社区</h2>
+          <p>登录后可参与讨论、回复和提交结构化评价。</p>
+          <button class="button primary" type="button" data-open-auth>登录</button>
+        </div>
+
+        <section id="communityDiscussionPanel" data-community-panel="discussion">
+          <div class="discussion-layout">
+            <aside class="discussion-tools" aria-label="讨论筛选">
+              <div class="import-title">
+                <strong>讨论筛选</strong>
+                <span id="discussionSummary">0 条公开解法</span>
+              </div>
+              <label>
+                搜索题目或解法
+                <input id="discussionSearch" type="search" placeholder="输入关键词、课程或内容" />
+              </label>
+              <label>
+                课程
+                <select id="discussionCourseFilter"></select>
+              </label>
+              <label id="discussionStatusLabel">
+                状态
+                <select id="discussionStatusFilter">
+                  <option value="approved">已公开</option>
+                  <option value="mine">我的提交</option>
+                  <option value="pending">待审核</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
+              <button id="clearDiscussionFocus" class="button ghost small" type="button">查看全部讨论</button>
+            </aside>
+
+            <section class="discussion-feed" aria-live="polite">
+              <div id="discussionFocus" class="member-notice discussion-focus" hidden></div>
+              <div id="discussionList" class="discussion-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="communityRankingPanel" class="community-ranking-panel" data-community-panel="ranking" hidden>
+          <header class="ranking-head">
+            <div>
+              <h2>夯拉榜</h2>
+              <p>夯：认同 · 拉：不认同。展开话题，说说你的理由。</p>
+            </div>
+          </header>
+
+          <div class="community-topic-toolbar" aria-label="话题筛选">
+            <input id="communityTopicSearch" type="search" placeholder="搜索话题、正文或标签" />
+            <select id="communityTopicCategory" aria-label="话题分类">
+              <option value="all">全部分类</option>
+              <option value="学习方法">学习方法</option>
+              <option value="课程体验">课程体验</option>
+              <option value="教材工具">教材工具</option>
+              <option value="校园生活">校园生活</option>
+              <option value="观点讨论">观点讨论</option>
+              <option value="其他">其他</option>
+            </select>
+            <select id="communityTopicSort" aria-label="话题排序">
+              <option value="hot">热度</option>
+              <option value="latest">最新</option>
+              <option value="controversial">争议</option>
+            </select>
+            <span id="communityRankingSummary">正在读取话题</span>
+          </div>
+
+          <div class="community-ranking-layout">
+            <section class="ranking-board" aria-live="polite">
+              <div id="communityRankingList" class="community-ranking-list"></div>
+            </section>
+
+            <details id="communityTopicComposer" class="community-compose">
+              <summary>＋ 发起话题</summary>
+            <form id="communityTopicForm" class="community-review-form community-topic-form">
+              <div>
+                <h3>发起新话题</h3>
+              </div>
+              <label>
+                分类
+                <select id="communityTopicFormCategory">
+                  <option value="学习方法">学习方法</option>
+                  <option value="课程体验">课程体验</option>
+                  <option value="教材工具">教材工具</option>
+                  <option value="校园生活">校园生活</option>
+                  <option value="观点讨论">观点讨论</option>
+                  <option value="其他">其他</option>
+                </select>
+              </label>
+              <label>
+                标题
+                <input id="communityTopicTitle" type="text" maxlength="80" placeholder="一句话说清要讨论什么" required />
+              </label>
+              <label>
+                标签
+                <input id="communityTopicTags" type="text" maxlength="100" placeholder="最多 5 个，用逗号分隔" />
+              </label>
+              <label>
+                正文
+                <textarea id="communityTopicContent" rows="7" maxlength="2000" placeholder="写清背景、你的判断和希望大家讨论的问题。" required></textarea>
+              </label>
+              <p id="communityTopicStatus" class="community-review-status" aria-live="polite">发布后，大家可以评分、评论和回复。</p>
+              <button class="button primary" type="submit">发布话题</button>
+            </form>
+            </details>
+          </div>
+        </section>
+      </section>
+
+      <section id="bountyView" class="view" aria-labelledby="bountyTitle">
+        <div class="bounty-shell">
+          <nav class="community-section-nav" aria-label="社区栏目">
+            <a href="#community" data-route-link="community" data-community-section="discussion">问答讨论</a>
+            <a href="#bounty" data-route-link="bounty" data-community-section="bounty">悬赏协作</a>
+            <a href="#community-ranking" data-route-link="community-ranking" data-community-section="ranking">夯拉榜</a>
+          </nav>
+          <section class="bounty-hero" aria-labelledby="bountyTitle">
+            <div>
+              <h1 id="bountyTitle">悬赏答题</h1>
+              <p>先浏览需求，展开题目后参与解答。</p>
+            </div>
+          </section>
+
+          <div id="bountyGate" class="access-gate" hidden>
+            <h2>登录后可进入悬赏答题</h2>
+            <p>登录或凭邀请码注册后即可发布和查看悬赏。</p>
+            <button class="button primary" type="button" data-open-auth>登录</button>
+          </div>
+
+          <section id="bountyApp" class="bounty-layout" hidden>
+            <details id="bountyComposer" class="community-compose">
+              <summary>＋ 发布悬赏</summary>
+            <form id="bountyForm" class="bounty-form">
+              <div class="import-title">
+                <strong>发布悬赏</strong>
+                <span id="bountyUserLabel">未登录</span>
+              </div>
+              <label>
+                题目标题
+                <input id="bountyTitleInput" type="text" maxlength="80" placeholder="如：这个积分估计怎么做？" required />
+              </label>
+              <label>
+                课程或方向
+                <input id="bountyCourseInput" type="text" maxlength="40" placeholder="如 实变函数、数据分析、大学物理" required />
+              </label>
+              <label>
+                悬赏说明
+                <input id="bountyRewardInput" type="text" maxlength="40" placeholder="如 求完整思路" />
+              </label>
+              <label>
+                题目描述
+                <textarea id="bountyContentInput" rows="7" placeholder="写清题目和卡住的位置。支持 LaTeX，如 $\\int_E f$。" required></textarea>
+              </label>
+              <label class="bounty-upload">
+                <span>上传题目图片</span>
+                <input id="bountyImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+              </label>
+              <div id="bountyImagePreview" class="bounty-image-preview" hidden></div>
+              <button class="button primary" type="submit">发布悬赏</button>
+              <p id="bountyStatus" class="import-status"></p>
+            </form>
+            </details>
+
+            <section class="bounty-board" aria-live="polite">
+              <div class="list-heading">
+                <h2>悬赏列表</h2>
+                <span id="bountyCount">0 条</span>
+              </div>
+              <div class="bounty-filters" aria-label="悬赏筛选">
+                <input id="bountySearch" type="search" aria-label="搜索悬赏" placeholder="搜索题目、课程或需求" />
+                <select id="bountyFilter" aria-label="悬赏状态">
+                  <option value="all">全部需求</option><option value="open">求解中</option><option value="unanswered">暂无解答</option><option value="answered">已解决</option><option value="mine">我的悬赏</option>
+                </select>
+              </div>
+              <div id="bountyList" class="bounty-list"></div>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <section id="profileView" class="view" aria-labelledby="profileTitle">
+        <div class="page-intro">
+          <p class="eyebrow">Profile</p>
+          <h1 id="profileTitle">我的主页</h1>
+          <p>管理收藏、投稿和学习记录。</p>
+        </div>
+
+        <div id="profileGate" class="access-gate" hidden>
+          <h2>登录后可查看个人主页</h2>
+          <p>新成员可使用自己的邮箱和邀请码注册。</p>
+          <button class="button primary" type="button" data-open-auth>登录</button>
+        </div>
+
+        <div class="profile-layout">
+          <aside class="profile-card">
+            <div class="profile-avatar" aria-hidden="true">数</div>
+            <h2 id="profileEmail">未登录</h2>
+            <p id="profileRole">账号</p>
+            <form id="profileNicknameForm" class="profile-nickname-form">
+              <div class="profile-nickname-heading">
+                <label for="profileNickname">首页昵称</label>
+                <span>CALLSIGN</span>
+              </div>
+              <div class="profile-nickname-fields">
+                <input id="profileNickname" type="text" maxlength="12" autocomplete="nickname" placeholder="例如：小鹤同学" aria-describedby="profileNicknameStatus" />
+                <button class="button primary small" type="submit">保存</button>
+              </div>
+              <small id="profileNicknameStatus" aria-live="polite">用于首页问候；留空可恢复账号名称。</small>
+            </form>
+            <div class="profile-level">
+              <span id="profileLevel">未入门</span>
+              <small>弟子 · 执事 · 长老 · 宗主 · 隐世老怪</small>
+            </div>
+            <dl class="growth-strip" aria-label="成长状态">
+              <div><dt>XP</dt><dd id="profileXp">0</dd></div>
+              <div><dt>称号</dt><dd id="profileTitleBadge">入门观察者</dd></div>
+              <div><dt>信任</dt><dd id="profileTrustLevel">新用户</dd></div>
+            </dl>
+          </aside>
+
+          <section class="profile-main">
+            <div class="profile-stats" aria-label="学习统计">
+              <div class="stat-box">
+                <span id="profileAnswered">0</span>
+                <small>已练题</small>
+              </div>
+              <div class="stat-box">
+                <span id="profileQuestionBookmarks">0</span>
+                <small>收藏题</small>
+              </div>
+              <div class="stat-box">
+                <span id="profileMaterialBookmarks">0</span>
+                <small>收藏资料</small>
+              </div>
+              <div class="stat-box">
+                <span id="profileContributions">0</span>
+                <small>投稿</small>
+              </div>
+            </div>
+
+            <div class="profile-section-grid">
+              <section class="profile-section">
+                <div class="import-title">
+                  <strong>我的资料投稿</strong>
+                  <span id="profileSubmissionCount">0 份</span>
+                </div>
+                <div id="profileSubmissionList" class="profile-list"></div>
+              </section>
+              <section class="profile-section">
+                <div class="import-title">
+                  <strong>我的收藏</strong>
+                  <span>题目与资料</span>
+                </div>
+                <div id="profileBookmarkList" class="profile-list"></div>
+              </section>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="siteSettingsPanel" class="site-settings-panel" hidden aria-label="我的设置"></section>
+      <aside id="studyPet" class="study-toolbox courier-tool" aria-label="瑶光学习伴侣与学习工具">
+        <div class="courier-satellite-ring" aria-label="瑶光学习工具卫星">
+          <button type="button" data-courier-satellite="notes" data-motion-effect="orbit-turn" aria-label="打开笔记工具">
+            <span data-courier-satellite-glyph aria-hidden="true">N</span><small>笔记</small>
+          </button>
+          <button type="button" data-courier-satellite="cards" data-motion-effect="orbit-turn" aria-label="打开记忆卡工具">
+            <span data-courier-satellite-glyph aria-hidden="true">C</span><small>记忆卡</small>
+          </button>
+          <button type="button" data-courier-satellite="timer" data-motion-effect="orbit-turn" aria-label="打开专注沙漏">
+            <span data-courier-satellite-glyph aria-hidden="true">⌛</span><small>时之砂</small>
+          </button>
+          <button type="button" data-courier-satellite="account" data-motion-effect="orbit-turn" aria-label="打开个人与设置">
+            <span data-courier-satellite-glyph aria-hidden="true">S</span><small>账户</small>
+          </button>
+        </div>
+        <button class="courier-rocket-button yaoguang-companion-button" type="button" data-courier-toggle data-toolbox-toggle data-motion-effect="press" aria-label="瑶光学习伴侣；展开工具，拖动可调整位置" aria-expanded="false" aria-controls="studyToolboxPanel">
+          <span class="pixel-courier-rocket yaoguang-companion" aria-hidden="true">
+            <picture class="yaoguang-companion-art is-full">
+              <img data-yaoguang-art src="assets/yaoguang-chibi-teacher-v3.png" alt="" width="1254" height="1254" decoding="async">
+            </picture>
+            <picture class="yaoguang-companion-art is-docked">
+              <img data-yaoguang-art src="assets/yaoguang-chibi-teacher-v3-docked.png" alt="" width="512" height="512" decoding="async">
+            </picture>
+            <span class="yaoguang-fallback" data-yaoguang-fallback><i></i></span>
+            <span class="yaoguang-wing-light" data-yaoguang-wing-light></span>
+            <span class="yaoguang-trail" data-yaoguang-trail></span>
+            <span class="yaoguang-response" data-yaoguang-response></span>
+          </span>
+          <span class="courier-timer-badge" data-courier-timer-badge hidden>25:00</span>
+          <span class="sr-only">瑶光学习伴侣，展开笔记、记忆卡、时之砂与账户工具；拖动可调整位置</span>
+        </button>
+        <section id="studyToolboxPanel" class="study-toolbox-panel courier-tool-cabin" hidden>
+          <header class="study-toolbox-header">
+            <div><span class="eyebrow">YAOGUANG COMPANION</span><strong data-courier-cabin-title>瑶光工具舱</strong></div>
+            <button type="button" data-toolbox-collapse aria-label="收起学习工具舱">×</button>
+          </header>
+          <div class="study-toolbox-content" data-workspace-panel="notes"></div>
+          <div class="study-toolbox-content" data-workspace-panel="cards" hidden></div>
+          <div class="study-toolbox-content timer-cabin" data-workspace-panel="timer" hidden></div>
+          <div class="study-toolbox-content account-cabin" data-workspace-panel="account" hidden>
+            <div class="courier-account-grid">
+              <button type="button" data-toolbox-route="profile">个人中心</button>
+              <button type="button" data-theme-toggle><span data-theme-label>深色</span>主题</button>
+              <button type="button" data-motion-choice="system">跟随系统动态</button>
+              <button type="button" data-motion-choice="reduced">减少动态</button>
+              <button type="button" data-courier-corner="left-top">停靠左上</button>
+              <button type="button" data-courier-corner="right-bottom">停靠右下</button>
+            </div>
+          </div>
+          <p class="study-toolbox-sync" data-toolbox-sync>本地即时保存</p>
+        </section>
+        <span class="sr-only" data-courier-announcer aria-live="polite" aria-atomic="true"></span>
+      </aside>
+      <input id="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div id="avatarCropDialog" class="avatar-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="avatarCropTitle" hidden>
+        <section class="avatar-crop-card">
+          <header><div><span class="eyebrow">PROFILE LIGHT</span><h2 id="avatarCropTitle">调整头像</h2></div><button type="button" data-avatar-cancel aria-label="关闭">×</button></header>
+          <div class="avatar-crop-stage"><canvas id="avatarCropCanvas" width="320" height="320" aria-label="头像裁剪预览"></canvas></div>
+          <label>缩放 <input id="avatarCropZoom" type="range" min="1" max="2.6" value="1" step="0.01"></label>
+          <div class="avatar-crop-axis">
+            <label>水平 <input id="avatarCropX" type="range" min="-1" max="1" value="0" step="0.01"></label>
+            <label>垂直 <input id="avatarCropY" type="range" min="-1" max="1" value="0" step="0.01"></label>
+          </div>
+          <footer><button class="button ghost" type="button" data-avatar-reset>恢复默认</button><button class="button primary" type="button" data-avatar-save>保存头像</button></footer>
+        </section>
+      </div>
+      <section id="focusView" class="view" aria-labelledby="focusTitle">
+        <div id="focusCenter" class="focus-center" data-focus-ready="false">
+          <div class="focus-loading" role="status" data-motion-effect="loading-flow" data-motion-state="loading"><i></i><i></i><i></i><span>正在整理时之砂……</span></div>
+        </div>
+      </section>
+    </main>
+    </div>
+
+    <footer class="site-footer"><a href="./source.html">源码与许可</a></footer>
+
+    <script>
+      window.SHULI_SITE_CONFIG = window.SHULI_SITE_CONFIG || {
+        useApi: false,
+        apiBase: "",
+        deployment: "local",
+      };
+    </script>
+    <script src="shuli-runtime-config.js?v=20260705-local-preview-auth"></script>
+    <script type="module" src="/src/core/bootstrap.mjs"></script>
+    <script src="motion.js"></script>
+    <script src="experience.js?v=20260704-redesign-model"></script>
+    <script src="learning-workspace.js?v=20260716-cockpit"></script>
+    <script src="home-scene.js?v=20260811-qingshan-day"></script>
+    <script src="courier.js?v=20260716-phase-b"></script>
+    <script src="community-reviews.js?v=20260811-topic-ranking"></script>
+    <script src="focus-timer.js?v=20260716-phase-b"></script>
+    <script src="mobile-starfield.js?v=20260718-material-catalog-tools"></script>
+    <script src="learning-cosmos.js?v=20260811-day-contrast-v2"></script>
+    <script type="module" src="/src/cosmos/scene.js?v=20260811-day-contrast-v2"></script>
+    <script type="module" src="/src/materials/catalog.mjs?v=20260718-material-catalog"></script>
+    <script type="module" src="/src/materials/deep-link.mjs?v=20260722-material-reader-deep-link"></script>
+    <script type="module" src="/src/focus/main.mjs?v=20260807-time-sand"></script>
+    <script src="navigation.js?v=20261030-independent-archive"></script>
+    <script src="learning-universe-archive.js?v=20260718-material-catalog-tools"></script>
+    <script src="materials-harbor.js?v=20260811-mechanical-dial-v2"></script>
+    <script src="account-access.js?v=20261223-invites"></script>
+    <script src="app.js?v=20261223-invites"></script>
+    <script src="bounty.js?v=20260622-inline-bounty"></script>
+  </body>
+</html>

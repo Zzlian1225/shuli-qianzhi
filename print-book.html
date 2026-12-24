@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>数理千知习题册</title>
+    <script src="theme.js?v=20260622-dark-mode"></script>
+    <script>
+      const shuliPrintBookHtml = localStorage.getItem("shuliPrintBookHtml");
+      if (shuliPrintBookHtml) {
+        document.open();
+        document.write(shuliPrintBookHtml);
+        document.close();
+      }
+    </script>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        background: #f5f7fb;
+        color: #17203d;
+        font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      }
+
+      .empty {
+        max-width: 520px;
+        border: 1px solid #dfe6ff;
+        border-radius: 8px;
+        background: #fff;
+        padding: 28px;
+        box-shadow: 0 18px 50px rgba(23, 32, 61, 0.12);
+      }
+
+      .empty a {
+        color: #4258ff;
+        font-weight: 800;
+      }
+
+      :root[data-theme="dark"] body {
+        background:
+          radial-gradient(circle at 20% 16%, rgba(73, 213, 255, 0.18), transparent 26rem),
+          radial-gradient(circle at 78% 20%, rgba(189, 125, 255, 0.16), transparent 28rem),
+          #080d1f;
+        color: #edf3ff;
+      }
+
+      :root[data-theme="dark"] .empty {
+        border-color: rgba(151, 169, 244, 0.24);
+        background: rgba(18, 25, 54, 0.86);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+      }
+
+      :root[data-theme="dark"] .empty a {
+        color: #8da0ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="empty">
+      <h1>正在生成习题册...</h1>
+      <p>如果页面没有自动刷新，请回到题库重新选择题目。</p>
+      <a href="./#practice">返回题库</a>
+    </div>
+  </body>
+</html>

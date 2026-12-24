@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "id": "real-countable",
+      "course": "实变函数",
+      "chapter": "集合与测度",
+      "title": "稠密的集合也能很小吗",
+      "summary": "用一段越来越短的区间序列覆盖所有有理数。",
+      "type": "笔记",
+      "tags": [
+        "集合与测度",
+        "示例"
+      ],
+      "sourceFile": "数理千知 · 开源示例",
+      "relatedQuestionFilters": {
+        "course": "实变函数",
+        "chapter": "集合与测度"
+      },
+      "contentMarkdown": "## 一份可任意缩小的长度预算\n\n将单位区间中的有理数列成 $q_1,q_2,\\ldots$，给定任意 $\\varepsilon>0$。以 $q_n$ 为中心，取长度为 $\\varepsilon/2^{n+1}$ 的开区间，编号从 1 开始。\n\n$$\n\\sum_{n=1}^{\\infty}\\frac{\\varepsilon}{2^{n+1}}=\\frac{\\varepsilon}{2}\n$$\n\n这些区间覆盖了所有列出的点。由于总长度可以任意小，这个稠密集的勒贝格测度为零。\n\n## 追问\n\n如果把开区间的中心换成单位区间内所有无理数，列举步骤还能成立吗？"
+    }
+  ]
+}

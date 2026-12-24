@@ -1,0 +1,140 @@
+[data-motion-effect] {
+  position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
+  transition: transform 140ms var(--shuli-ease-standard, ease-out);
+}
+
+[data-motion-effect]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--shuli-accent) 78%, white);
+  outline-offset: 3px;
+}
+
+[data-motion-effect="hover-ripple"]::after,
+[data-motion-effect="select-trace"]::after,
+[data-motion-effect="loading-flow"]::after,
+[data-motion-effect="complete-burst"]::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+}
+
+[data-motion-effect="hover-ripple"]::after {
+  inset: -0.3rem;
+  border: 1px solid color-mix(in srgb, var(--shuli-accent) 48%, transparent);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-motion-effect="hover-ripple"][data-motion-active="true"]::after {
+    animation: shuli-hover-ripple 420ms var(--shuli-ease-standard, ease-out) 1;
+  }
+}
+
+[data-motion-effect="orbit-turn"] :where(.theme-toggle-orbit, [data-motion-orbit], [data-courier-satellite-glyph]) {
+  transform-origin: center;
+  transition: transform 360ms var(--shuli-ease-spring, cubic-bezier(.2,.8,.2,1));
+}
+
+[data-motion-effect="orbit-turn"][data-motion-active="true"] :where(.theme-toggle-orbit, [data-motion-orbit], [data-courier-satellite-glyph]) {
+  transform: rotate(18deg) scale(1.04);
+}
+
+[data-motion-effect]:active,
+[data-motion-effect="press"][data-motion-active="true"] {
+  transform: translateY(1px) scale(0.985);
+}
+
+[data-motion-effect="select-trace"]::after {
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--shuli-accent) 68%, transparent);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scaleX(0.12);
+  transform-origin: left center;
+}
+
+[data-motion-effect="select-trace"][data-motion-active="true"]::after {
+  animation: shuli-select-trace 320ms var(--shuli-ease-standard, ease-out) 1;
+}
+
+[data-motion-effect="loading-flow"]::after {
+  inset: auto 8% 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--shuli-accent), transparent);
+  opacity: 0;
+  transform: translateX(-72%) scaleX(0.38);
+}
+
+[data-motion-effect="loading-flow"][data-motion-active="true"]::after {
+  animation: shuli-loading-flow 620ms linear 1;
+}
+
+[data-motion-effect="complete-burst"]::after {
+  inset: -0.45rem;
+  border: 1px solid color-mix(in srgb, var(--shuli-accent) 62%, transparent);
+  border-radius: inherit;
+  background: radial-gradient(circle, color-mix(in srgb, var(--shuli-accent) 14%, transparent), transparent 62%);
+  opacity: 0;
+  transform: scale(0.82);
+}
+
+[data-motion-effect="complete-burst"][data-motion-active="true"]::after {
+  animation: shuli-complete-burst 620ms cubic-bezier(.2,.82,.24,1) 1;
+}
+
+@keyframes shuli-hover-ripple {
+  0% { opacity: 0; transform: scale(0.86); }
+  34% { opacity: 0.5; }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes shuli-select-trace {
+  0% { opacity: 0; transform: scaleX(0.12); }
+  42% { opacity: 0.75; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes shuli-loading-flow {
+  0% { opacity: 0; transform: translateX(-72%) scaleX(0.38); }
+  22%, 72% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(72%) scaleX(0.38); }
+}
+
+@keyframes shuli-complete-burst {
+  0% { opacity: 0; transform: scale(0.82); }
+  38% { opacity: 0.72; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+:root[data-motion="reduced"] [data-motion-effect] {
+  transition: none !important;
+}
+
+:root[data-motion="reduced"] [data-motion-effect]::after,
+:root[data-motion="reduced"] [data-motion-effect]::before {
+  animation: none !important;
+  display: none !important;
+}
+
+:root[data-motion="reduced"] [data-motion-effect="orbit-turn"] :where(.theme-toggle-orbit, [data-motion-orbit], [data-courier-satellite-glyph]) {
+  transition: none !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-effect],
+  [data-motion-effect] :where(.theme-toggle-orbit, [data-motion-orbit], [data-courier-satellite-glyph]) {
+    transition: none !important;
+  }
+
+  [data-motion-effect]::after,
+  [data-motion-effect]::before {
+    animation: none !important;
+    display: none !important;
+  }
+}

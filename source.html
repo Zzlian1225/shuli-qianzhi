@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3f1">
+  <title>对应源码与许可 · 数理千知</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles/observatory-tokens.css">
+  <style>
+    :root { font-family:var(--font-body); background:var(--shuli-canvas); color:var(--shuli-text); }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--shuli-canvas); }
+    main { width:min(760px,calc(100% - 40px)); border:1px solid var(--shuli-border); border-radius:22px; padding:clamp(28px,6vw,58px); background:var(--shuli-surface); box-shadow:var(--shuli-shadow-floating); }
+    small { color:var(--shuli-accent); letter-spacing:.16em; } h1 { font-family:var(--font-display); font-size:clamp(34px,7vw,62px); margin:.2em 0; }
+    p { line-height:1.8; color:var(--shuli-text-muted); } nav { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+    a { color:var(--shuli-focus); } nav a { padding:12px 16px; border:1px solid var(--shuli-border); border-radius:12px; color:var(--shuli-text); text-decoration:none; background:var(--shuli-accent-soft); }
+    nav a:first-child { color:#fff; background:var(--shuli-accent); border-color:var(--shuli-accent); }
+  </style>
+</head>
+<body>
+  <main id="correspondingSource">
+    <small>AGPL-3.0-ONLY · NETWORK SOURCE OFFER</small>
+    <h1>对应源码与许可</h1>
+    <p>这里提供当前公开部署版本的完整对应源码，包含构建说明、修改声明和许可证，免费下载。魔法笔记是参考 PenEcho 0.6.0 后形成的独立修改版本，并非 PenEcho 官方发行版。</p>
+    <p>开源版附带独立的教学示例。开发环境可直接访问 GitHub，构建后可下载构建提交的源码包。</p>
+    <nav aria-label="源码和许可">
+      <a href="https://github.com/Zzlian1225/shuli-qianzhi">GitHub 仓库</a>
+      <a href="./source/shuli-qianzhi-source.tar.gz" download>下载当前对应源码</a>
+      <a href="./LICENSE">AGPL-3.0 许可证</a>
+      <a href="./NOTICE">修改与上游声明</a>
+      <a href="https://github.com/penecho/penecho" rel="noopener noreferrer">PenEcho 上游项目</a>
+      <a href="./workspace.html">返回魔法笔记</a>
+    </nav>
+  </main>
+</body>
+</html>

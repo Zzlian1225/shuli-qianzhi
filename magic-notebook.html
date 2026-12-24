@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef3f1">
+  <title>魔法笔记 · 数理千知</title>
+  <script src="./theme.js"></script>
+  <script src="./shuli-runtime-config.js"></script>
+  <script type="module" src="./src/core/bootstrap.mjs"></script>
+  <link rel="stylesheet" href="./styles/observatory-tokens.css">
+  <link rel="stylesheet" href="./styles/shuli-motion.css">
+  <link rel="stylesheet" href="./styles/magic-notebook.css">
+</head>
+<body class="magic-notebook-body">
+  <a class="magic-skip-link" href="#magicPageStage">跳到纸张</a>
+  <main id="magicNotebookWorkspace" class="magic-workspace" aria-label="魔法笔记工作区">
+    <header class="magic-topbar">
+      <a class="magic-brand" href="./index.html#map" aria-label="返回学习宇宙">
+        <span aria-hidden="true">✦</span><span>魔法笔记</span><small>数理千知</small>
+      </a>
+      <label class="magic-title-field"><span class="sr-only">笔记标题</span><input id="magicNotebookTitle" maxlength="160" value="未命名魔法笔记"></label>
+      <div id="magicSaveState" class="magic-save-state" role="status" aria-live="polite" data-motion-state="idle">本地安全保存</div>
+      <div id="magicHistoryDock" class="magic-history-dock" aria-label="历史操作">
+        <button type="button" data-history="undo" data-motion-effect="press" aria-label="撤销" title="撤销 Ctrl+Z">↶<span>撤销</span></button>
+        <button type="button" data-history="redo" data-motion-effect="press" aria-label="重做" title="重做 Ctrl+Shift+Z">↷<span>重做</span></button>
+      </div>
+      <a class="magic-source-link" href="./source.html" target="_blank" rel="noopener">对应源码与许可</a>
+    </header>
+
+    <aside class="magic-page-rail" aria-label="页面导航">
+      <div class="magic-rail-heading"><span>纸页</span><small id="magicPageCount">1 页</small></div>
+      <div id="magicPageThumbnails" class="magic-page-thumbnails"></div>
+      <button id="magicAddPage" class="magic-add-page" type="button" data-motion-effect="complete-burst" aria-label="添加新页">＋<span>新页</span></button>
+    </aside>
+
+    <section class="magic-editor-shell">
+      <nav id="magicToolbar" class="magic-toolbar" aria-label="书写工具">
+        <button type="button" data-tool="select" data-motion-effect="select-trace" aria-label="套索选择"><span aria-hidden="true">⌁</span><small>套索</small></button>
+        <button type="button" data-tool="pen" data-motion-effect="select-trace" aria-label="钢笔" aria-pressed="true"><span aria-hidden="true">✒</span><small>钢笔</small></button>
+        <button type="button" data-tool="pencil" data-motion-effect="select-trace" aria-label="铅笔"><span aria-hidden="true">╱</span><small>铅笔</small></button>
+        <button type="button" data-tool="highlighter" data-motion-effect="select-trace" aria-label="高亮"><span aria-hidden="true">▰</span><small>高亮</small></button>
+        <button type="button" data-tool="eraser" data-motion-effect="select-trace" aria-label="橡皮擦"><span aria-hidden="true">◇</span><small>橡皮</small></button>
+        <span class="magic-toolbar-divider" aria-hidden="true"></span>
+        <button type="button" data-tool="text" data-motion-effect="select-trace" aria-label="文本"><span aria-hidden="true">T</span><small>文本</small></button>
+        <button type="button" data-tool="shape" data-motion-effect="select-trace" aria-label="精确图形"><span aria-hidden="true">△</span><small>图形</small></button>
+        <label class="magic-file-tool" data-motion-effect="press" aria-label="图片"><span aria-hidden="true">▧</span><small>图片</small><input id="magicImageInput" aria-label="导入图片" type="file" accept="image/*"></label>
+        <label class="magic-file-tool" data-motion-effect="press" aria-label="PDF"><span aria-hidden="true">PDF</span><small>文档</small><input id="magicPdfInput" aria-label="导入 PDF" type="file" accept="application/pdf"></label>
+        <button type="button" data-tool="material" data-motion-effect="select-trace" aria-label="素材库"><span aria-hidden="true">✧</span><small>素材</small></button>
+        <button type="button" data-tool="annotation" data-motion-effect="select-trace" aria-label="批注"><span aria-hidden="true">※</span><small>批注</small></button>
+        <span class="magic-toolbar-divider" aria-hidden="true"></span>
+        <button id="magicAskAi" type="button" hidden data-capability-control="magicNotebookAi" aria-label="向魔法笔记提问"><span class="magic-inkwell" aria-hidden="true">●</span><small>问一问</small></button>
+      </nav>
+
+      <div id="magicToolOptions" class="magic-tool-options">
+        <label>颜色 <input id="magicInkColor" type="color" value="#2b2430"></label>
+        <label>笔迹粗细 <input id="magicInkWidth" aria-label="笔迹粗细" type="range" min="1" max="32" step="0.5" value="3"><output id="magicInkWidthValue">3</output></label>
+        <label id="magicEraserOptions" hidden>擦除方式 <select id="magicEraserMode"><option value="partial">像素擦除</option><option value="stroke">整笔擦除</option><option value="highlighter">仅擦高亮</option></select></label>
+        <label id="magicOpacityOptions">透明度 <input id="magicObjectOpacity" type="range" min="5" max="100" value="100"><output id="magicOpacityValue">100%</output></label>
+      </div>
+
+      <section id="magicPageStage" class="magic-page-stage" aria-label="连续纸张编辑区" tabindex="0">
+        <div id="magicPageMount" class="magic-page-mount" role="list" aria-label="笔记纸页" data-canvas-engine="konva-v1"></div>
+      </section>
+
+      <section id="magicPageSheet" class="magic-page-sheet" aria-label="纸张与页面管理" hidden>
+        <header><div><small>PAGE STUDIO</small><h2>纸张与页面</h2></div><button id="magicClosePageSheet" type="button" aria-label="关闭纸张设置">×</button></header>
+        <div class="magic-page-fields">
+          <label>纸张规格<select id="magicPageSize"><option value="A4">A4</option><option value="A5">A5</option><option value="Letter">Letter</option><option value="custom">自定义</option></select></label>
+          <label>方向<select id="magicPageOrientation"><option value="portrait">纵向</option><option value="landscape">横向</option></select></label>
+          <label>纸张模板<select id="magicPageTemplate"><option value="blank">空白</option><option value="ruled">横线</option><option value="grid">方格</option><option value="dot">点阵</option><option value="cornell">康奈尔</option></select></label>
+        </div>
+        <div id="magicCustomPageSize" class="magic-custom-page-size" hidden>
+          <label>宽度<input id="magicCustomPageWidth" type="number" min="72" max="2880" step="1"></label>
+          <label>高度<input id="magicCustomPageHeight" type="number" min="72" max="2880" step="1"></label>
+        </div>
+        <button id="magicApplyPageSettings" class="magic-page-primary" type="button">应用到当前页</button>
+        <div class="magic-page-actions" aria-label="页面操作">
+          <button id="magicDuplicatePage" type="button">复制页</button>
+          <button id="magicMovePageUp" type="button">前移</button>
+          <button id="magicMovePageDown" type="button">后移</button>
+          <button id="magicDeletePage" class="is-danger" type="button">删除页</button>
+        </div>
+      </section>
+
+      <div class="magic-zoom-dock" aria-label="页面显示">
+        <button type="button" data-zoom="out" data-motion-effect="press" aria-label="缩小页面">−</button>
+        <label><span class="sr-only">页面缩放</span><input id="magicZoom" aria-label="页面缩放" type="range" min="25" max="400" step="5" value="100"></label>
+        <output id="magicZoomValue">100%</output>
+        <button type="button" data-zoom="in" data-motion-effect="press" aria-label="放大页面">＋</button>
+        <button type="button" data-zoom="fit" data-motion-effect="press" aria-label="适合页面">适合页面</button>
+        <button type="button" data-zoom="fit-width" data-motion-effect="press" aria-label="适合宽度">适合宽度</button>
+        <button id="magicPageSheetToggle" type="button" data-motion-effect="press" aria-label="纸张与页面设置">纸张</button>
+      </div>
+    </section>
+
+    <aside id="magicInspector" class="magic-inspector" aria-label="工具面板">
+      <div class="magic-inspector-empty"><span aria-hidden="true">☾</span><p>选中工具后，精细设置会在这里展开。</p></div>
+      <section id="magicTextPanel" class="magic-panel" hidden>
+        <h2>添加文本</h2><label>文本内容<textarea id="magicTextContent" aria-label="文本内容" rows="5"></textarea></label>
+        <button id="magicInsertText" type="button">插入文本</button>
+      </section>
+      <section id="magicShapePanel" class="magic-panel" hidden>
+        <h2>精确作图</h2><p>在纸面按下并拖动即可直接绘制；触摸只负责移动和缩放页面。</p><label>图形类型<select id="magicShapeKind" aria-label="图形类型"><option value="line">直线</option><option value="rect">矩形</option><option value="circle">圆</option><option value="ellipse">椭圆</option><option value="axis">坐标轴</option><option value="function-plot">函数图像</option></select></label>
+        <label id="magicFunctionRow" hidden>函数表达式<input id="magicFunctionExpression" value="x^2"></label>
+        <button id="magicInsertShape" type="button">在可视中心插入</button>
+      </section>
+      <section id="magicAnnotationPanel" class="magic-panel" hidden>
+        <h2>页边批注</h2><label>批注内容<textarea id="magicAnnotationContent" aria-label="批注内容" rows="5"></textarea></label>
+        <button id="magicInsertAnnotation" type="button">插入批注</button>
+      </section>
+      <section id="magicMaterialDrawer" class="magic-panel" hidden>
+        <h2>素材库</h2><p>裁纸刀保存的区域、图片与公式会在此集中管理。</p>
+        <div class="magic-material-filters">
+          <input id="magicMaterialSearch" type="search" aria-label="搜索素材" placeholder="搜索素材">
+          <button id="magicMaterialFavorites" type="button" data-motion-effect="select-trace" aria-pressed="false">只看收藏</button>
+        </div>
+        <div id="magicMaterialList" class="magic-material-list" aria-live="polite"></div>
+      </section>
+      <section id="magicSelectionPanel" class="magic-panel" hidden>
+        <h2>手势选区</h2><p id="magicSelectionMeta">已选中对象</p>
+        <p class="magic-selection-hint">直接拖动选区移动；双指捏合缩放并旋转。下方只保留离散操作。</p>
+        <div class="magic-selection-actions">
+          <button type="button" data-selection-action="duplicate" data-motion-effect="press">复制</button>
+          <button type="button" data-selection-action="lock" data-motion-effect="press">锁定</button>
+          <button type="button" data-selection-action="front" data-motion-effect="press">置顶</button>
+          <button type="button" data-selection-action="delete" class="is-danger">删除</button>
+        </div>
+        <details class="magic-selection-more">
+          <summary>更多整理操作</summary>
+          <div>
+            <button type="button" data-selection-action="unlock" data-motion-effect="press">解锁</button>
+            <button type="button" data-selection-action="back" data-motion-effect="press">置底</button>
+            <button type="button" data-selection-action="align-left" data-motion-effect="press">左对齐</button>
+            <button type="button" data-selection-action="align-center" data-motion-effect="press">居中</button>
+            <button type="button" data-selection-action="distribute-horizontal" data-motion-effect="press">水平分布</button>
+            <button type="button" data-selection-action="group" data-motion-effect="press">编组</button>
+            <button type="button" data-selection-action="ungroup" data-motion-effect="press">取消编组</button>
+            <button type="button" data-selection-action="crop" data-motion-effect="press">裁剪边缘</button>
+          </div>
+        </details>
+      </section>
+      <section id="magicAiPanel" class="magic-panel" hidden>
+        <h2>沉墨回应</h2><p id="magicAiStatus">圈选或书写问题后，让答案在原笔迹下方显现。</p>
+        <div id="magicDraftActions" hidden><button type="button" data-draft="confirm">确认印记</button><button type="button" data-draft="discard">放弃印记</button></div>
+      </section>
+    </aside>
+  </main>
+  <div id="magicToast" class="magic-toast" role="status" aria-live="polite"></div>
+  <dialog id="magicPdfDialog" class="magic-pdf-dialog" aria-labelledby="magicPdfTitle">
+    <form method="dialog" class="magic-pdf-sheet">
+      <header><div><small>PDF IMPORT SESSION</small><h2 id="magicPdfTitle">导入 PDF 页面</h2><p id="magicPdfStatus" aria-live="polite">正在读取文档…</p></div><button id="magicPdfClose" value="cancel" aria-label="关闭 PDF 导入">×</button></header>
+      <div id="magicPdfThumbnails" class="magic-pdf-thumbnails" role="list" aria-label="PDF 页面缩略图"></div>
+      <div class="magic-pdf-range"><label>从第 <input id="magicPdfFrom" type="number" min="1" value="1"> 页</label><label>到第 <input id="magicPdfTo" type="number" min="1" value="1"> 页</label></div>
+      <progress id="magicPdfProgress" value="0" max="1"></progress>
+      <footer><button id="magicPdfRetry" type="button" hidden>重试读取</button><button id="magicPdfCancel" value="cancel">取消</button><button id="magicPdfCommit" type="button" disabled>导入所选页面</button></footer>
+    </form>
+  </dialog>
+  <script src="./motion.js"></script>
+  <script type="module" src="./src/magic-notebook/main.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "demo-1",
+      "course": "高等数学",
+      "chapter": "导数与微分",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "抛物线 $y=x^2$ 上两点的横坐标为 $1$ 和 $1.5$，它们之间的割线斜率是多少？",
+      "choices": [
+        "$1.5$",
+        "$2$",
+        "$2.5$",
+        "$3$"
+      ],
+      "answer": 2,
+      "explanation": "将两点的纵坐标之差除以横坐标之差，得到 $(2.25-1)/0.5=2.5$。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "导数与微分"
+      ]
+    },
+    {
+      "id": "demo-2",
+      "course": "高等数学",
+      "chapter": "导数与微分",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "$y=x^2$ 在点 $(1,1)$ 处的切线是哪一条？",
+      "choices": [
+        "$y=x$",
+        "$y=2x-1$",
+        "$y=2x+1$",
+        "$y=x+1$"
+      ],
+      "answer": 1,
+      "explanation": "导数为 $2x$，在 $x=1$ 处斜率为 2。由点斜式可得 $y-1=2(x-1)$。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "导数与微分"
+      ]
+    },
+    {
+      "id": "demo-3",
+      "course": "高等数学",
+      "chapter": "导数与微分",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "令 $B=(1+h,(1+h)^2)$。当 $h=-0.1$ 时，连接 $(1,1)$ 和 $B$ 的直线斜率是多少？",
+      "choices": [
+        "$1.9$",
+        "$2.1$",
+        "$-0.1$",
+        "$0.9$"
+      ],
+      "answer": 0,
+      "explanation": "割线斜率等于 $2+h$。从左边逼近时，斜率略小于 2。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "导数与微分"
+      ]
+    },
+    {
+      "id": "demo-4",
+      "course": "实变函数",
+      "chapter": "集合与测度",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "单位区间内的有理数集的勒贝格测度是多少？",
+      "choices": [
+        "$1$",
+        "$1/2$",
+        "$0$",
+        "不存在"
+      ],
+      "answer": 2,
+      "explanation": "这是可数个零测单点集的并，测度为零。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "集合与测度"
+      ]
+    },
+    {
+      "id": "demo-5",
+      "course": "数据分析",
+      "chapter": "描述统计",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "将五次耗时 9、10、10、11、60 毫秒中的最后一项改成 110 毫秒，平均耗时增加了多少？",
+      "choices": [
+        "0 毫秒",
+        "10 毫秒",
+        "20 毫秒",
+        "50 毫秒"
+      ],
+      "answer": 1,
+      "explanation": "总和增加 50 毫秒，除以观测次数 5，平均值增加 10 毫秒。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "描述统计"
+      ]
+    },
+    {
+      "id": "demo-6",
+      "course": "数据分析",
+      "chapter": "描述统计",
+      "difficulty": "基础",
+      "type": "single-choice",
+      "stem": "观测值 9、10、10、11、110 的中位数是多少？",
+      "choices": [
+        "9",
+        "10",
+        "11",
+        "30"
+      ],
+      "answer": 1,
+      "explanation": "排序后居中的第三个数是 10。",
+      "source": "数理千知 · 开源示例",
+      "tags": [
+        "描述统计"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+@font-face {
+  font-family: "Xiaolai Display";
+  src: url("../assets/fonts/xiaolai-display.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ark Pixel Instrument";
+  src: url("../assets/fonts/ark-pixel-10px-monospaced-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-body: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-display: var(--font-body);
+  --font-instrument: var(--font-body);
+  --font-math: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+
+  --shuli-canvas: #eef3f1;
+  --shuli-surface: rgba(250, 252, 251, 0.92);
+  --shuli-surface-strong: #fbfdfc;
+  --shuli-surface-pressed: rgba(20, 48, 43, 0.07);
+  --shuli-text: #172925;
+  --shuli-text-muted: #536862;
+  --shuli-border: rgba(42, 78, 70, 0.18);
+  --shuli-accent: #226f65;
+  --shuli-on-accent: #ffffff;
+  --shuli-accent-soft: rgba(47, 136, 124, 0.14);
+  --shuli-focus: #176f83;
+  --shuli-danger: #b84f5c;
+  --shuli-warning: #9b6c22;
+  --shuli-success: #2e8065;
+  --shuli-shadow-panel: 0 18px 45px rgba(37, 70, 62, 0.13);
+  --shuli-shadow-floating: 0 26px 72px rgba(29, 60, 53, 0.18);
+  --shuli-radius-panel: 18px;
+  --shuli-radius-control: 10px;
+  --shuli-motion-micro: 180ms;
+  --shuli-motion-component: 300ms;
+  --shuli-motion-scene: 720ms;
+  --shuli-ease-standard: cubic-bezier(0.2, 0.72, 0.2, 1);
+  --shuli-ease-spring: cubic-bezier(0.22, 0.9, 0.3, 1.16);
+  --shuli-motion-distance: 1;
+  --shuli-particle-opacity: 1;
+
+  --mf-bg: var(--shuli-canvas);
+  --mf-surface: var(--shuli-surface);
+  --mf-surface-strong: var(--shuli-surface-strong);
+  --mf-ink: var(--shuli-text);
+  --mf-muted: var(--shuli-text-muted);
+  --mf-line: var(--shuli-border);
+  --mf-aurora: var(--shuli-accent);
+  --mf-cyan: #4a9fbd;
+  --mf-violet: #9f91c7;
+  --mf-amber: #e1a85a;
+  --mf-danger: var(--shuli-danger);
+  --mf-selection-bg: rgba(82, 164, 157, 0.16);
+  --mf-selection-line: #3f9b91;
+  --mf-selection-ink: #145e59;
+  --mf-radius-panel: var(--shuli-radius-panel);
+  --mf-radius-control: var(--shuli-radius-control);
+  --mf-motion-fast: var(--shuli-motion-micro);
+  --mf-motion-base: var(--shuli-motion-component);
+  --mf-motion-slow: var(--shuli-motion-scene);
+
+  --obs-bg: var(--shuli-canvas);
+  --obs-surface: var(--shuli-surface);
+  --obs-surface-strong: var(--shuli-surface-strong);
+  --obs-text: var(--shuli-text);
+  --obs-muted: var(--shuli-text-muted);
+  --obs-line: var(--shuli-border);
+  --obs-blue: var(--mf-cyan);
+  --obs-cyan: #72bfd0;
+  --obs-mint: var(--shuli-accent);
+  --obs-focus: var(--shuli-focus);
+  --obs-shadow: var(--shuli-shadow-panel);
+  --obs-motion-fast: var(--mf-motion-fast);
+  --obs-motion-base: var(--mf-motion-base);
+
+  /* Shared legacy controls consume the same palette as the current shell. */
+  --bg: var(--shuli-canvas);
+  --surface: var(--shuli-surface);
+  --surface-strong: var(--shuli-surface-strong);
+  --ink: var(--shuli-text);
+  --muted: var(--shuli-text-muted);
+  --line: var(--shuli-border);
+  --blue: var(--shuli-accent);
+  --indigo: var(--shuli-accent);
+  --violet: var(--shuli-accent);
+  --aqua: var(--shuli-accent);
+  --brand-gradient: linear-gradient(135deg, var(--shuli-accent), var(--shuli-accent));
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --shuli-canvas: #070b16;
+  --shuli-surface: rgba(17, 25, 43, 0.94);
+  --shuli-surface-strong: #141e32;
+  --shuli-surface-pressed: rgba(191, 211, 244, 0.08);
+  --shuli-text: #e8edf7;
+  --shuli-text-muted: #a1afc8;
+  --shuli-border: rgba(154, 177, 216, 0.2);
+  --shuli-accent: #aecdf8;
+  --shuli-on-accent: #101c32;
+  --shuli-accent-soft: rgba(143, 181, 238, 0.12);
+  --shuli-focus: #c6ddff;
+  --shuli-danger: #f1848d;
+  --shuli-warning: #e4b667;
+  --shuli-success: #8bd2bd;
+  --shuli-shadow-panel: 0 20px 48px rgba(2, 5, 14, 0.4);
+  --shuli-shadow-floating: 0 30px 84px rgba(2, 5, 14, 0.56);
+
+  --mf-cyan: #a7c9ed;
+  --mf-violet: #b6b4da;
+  --mf-amber: #f1b963;
+  --mf-selection-bg: rgba(143, 181, 238, 0.2);
+  --mf-selection-line: #b4d1f9;
+  --mf-selection-ink: #e2eeff;
+
+  --obs-blue: var(--mf-cyan);
+  --obs-cyan: #b4d1f9;
+  --obs-accent: var(--shuli-accent);
+  --obs-border: var(--shuli-border);
+  --obs-text-muted: var(--shuli-text-muted);
+
+  --paper-bg: var(--shuli-canvas);
+  --paper-panel: var(--shuli-surface-strong);
+  --paper-soft: #1c2941;
+  --ink-strong: var(--shuli-text);
+  --ink-muted: var(--shuli-text-muted);
+  --accent: var(--shuli-accent);
+  --accent-soft: var(--shuli-accent-soft);
+  --surface-pressed: var(--shuli-surface-pressed);
+
+  /* Override legacy dark-mode aliases at the same specificity. */
+  --bg: var(--shuli-canvas);
+  --surface: var(--shuli-surface);
+  --surface-strong: var(--shuli-surface-strong);
+  --ink: var(--shuli-text);
+  --muted: var(--shuli-text-muted);
+  --line: var(--shuli-border);
+  --blue: var(--shuli-accent);
+  --indigo: var(--shuli-accent);
+  --violet: var(--shuli-accent);
+  --aqua: var(--shuli-accent);
+  --brand-gradient: linear-gradient(135deg, var(--shuli-accent), var(--shuli-accent));
+}
+
+:root[data-motion="reduced"] {
+  --shuli-motion-micro: 120ms;
+  --shuli-motion-component: 140ms;
+  --shuli-motion-scene: 160ms;
+  --shuli-motion-distance: 0;
+  --shuli-particle-opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion-preference="full"]) {
+    --shuli-motion-micro: 120ms;
+    --shuli-motion-component: 140ms;
+    --shuli-motion-scene: 160ms;
+    --shuli-motion-distance: 0;
+    --shuli-particle-opacity: 0;
+  }
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-body);
+}
+
+:where(h1, h2, h3, .brand strong, .nav-links a, .button, .topbar-action) {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+:where(.eyebrow, .obs-status-dot, [data-instrument-label]) {
+  font-family: var(--font-instrument);
+  letter-spacing: 0.08em;
+}
+
+:where(mjx-container, .math-block, .question-stem) {
+  --math-font-stack: var(--font-math);
+}

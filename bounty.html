@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>悬赏答题 | 数理千知</title>
+    <script src="theme.js?v=20260622-dark-mode"></script>
+    <link rel="stylesheet" href="styles.css?v=20260705-dark-readable-polish" />
+    <link rel="stylesheet" href="styles/observatory-tokens.css">
+    <link rel="stylesheet" href="styles/shuli-motion.css">
+    <link rel="stylesheet" href="styles/observatory-shell.css">
+    <link rel="stylesheet" href="styles/observatory-content.css">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["$", "$"], ["\\(", "\\)"]],
+          displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+          processEscapes: true,
+        },
+        options: {
+          skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+        },
+        startup: {
+          pageReady: () =>
+            MathJax.startup.defaultPageReady().then(() => {
+              window.typesetSiteMath = (root) => MathJax.typesetPromise([root]);
+              document.body.classList.add("math-ready");
+            }),
+        },
+      };
+    </script>
+    <script defer src="math-fallback.js?v=20260620-question-math"></script>
+    <script async id="MathJax-script" src="/vendor/mathjax/tex-mml-chtml.js"></script>
+  </head>
+  <body class="bounty-body">
+    <a class="obs-skip-link" href="#mainContent">跳到主要内容</a>
+    <div class="obs-shell">
+      <div class="obs-ambient" aria-hidden="true"></div>
+    <header class="topbar obs-topbar">
+      <a class="brand" href="index.html#home" aria-label="返回数理千知首页">
+        <span class="brand-mark">
+          <img src="assets/shuli-qianzhi-logo.png?v=20260621-crane-source" alt="" />
+        </span>
+        <span>
+          <strong>数理千知</strong>
+          <small>MATH CRANE STUDIO</small>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="index.html#home">博客</a>
+        <a href="index.html#materials">资料</a>
+        <a href="index.html#practice">题库平台</a>
+        <a href="index.html#discussion">讨论</a>
+        <a class="is-active" href="bounty.html">悬赏</a>
+      </nav>
+      <div class="topbar-tools">
+        <button class="theme-toggle" type="button" data-theme-toggle data-motion-effect="orbit-turn" aria-label="切换深色模式" aria-pressed="false">
+          <span class="theme-toggle-orbit" data-motion-orbit aria-hidden="true"></span>
+          <span data-theme-label>深色</span>
+        </button>
+        <a class="topbar-action" href="index.html#home" id="bountyAccountLink">登录</a>
+      </div>
+    </header>
+
+    <main id="mainContent" class="bounty-shell obs-main">
+      <section class="bounty-hero" aria-labelledby="bountyTitle">
+        <div>
+          <p class="eyebrow">Bounty board</p>
+          <h1 id="bountyTitle">悬赏答题</h1>
+          <p>把卡住的题目用文字或图片发出来，等待同学给出思路。这里适合问“我哪一步不会继续”“这类题怎么切入”，不做花哨社交，只保留清晰求助。</p>
+        </div>
+        <div class="bounty-hero-mark" aria-hidden="true">
+          <img src="assets/shuli-qianzhi-logo.png?v=20260621-crane-source" alt="" />
+        </div>
+      </section>
+
+      <div id="bountyGate" class="access-gate" hidden>
+        <h2>登录后可进入悬赏答题</h2>
+        <p>请先回首页登录或凭邀请码注册，再来发布或查看求助。</p>
+        <a class="button primary" href="index.html#home">回首页登录</a>
+      </div>
+
+      <section id="bountyApp" class="bounty-layout" hidden>
+        <form id="bountyForm" class="bounty-form obs-form-section">
+          <div class="import-title">
+            <strong>发布悬赏</strong>
+            <span id="bountyUserLabel">未登录</span>
+          </div>
+          <label>
+            题目标题
+            <input id="bountyTitleInput" type="text" maxlength="80" placeholder="如：这个积分估计怎么做？" required />
+          </label>
+          <label>
+            课程或方向
+            <input id="bountyCourseInput" type="text" maxlength="40" placeholder="如 实变函数、数据分析、大学物理" required />
+          </label>
+          <label>
+            悬赏说明
+            <input id="bountyRewardInput" type="text" maxlength="40" placeholder="如 10 经验、求完整思路、请喝奶茶" />
+          </label>
+          <label>
+            题目描述
+            <textarea id="bountyContentInput" rows="7" placeholder="写清楚题目、你已经想到的步骤、卡住的位置。支持 LaTeX，如 $\\int_E f$。" required></textarea>
+          </label>
+          <label class="bounty-upload">
+            <span>上传题目图片</span>
+            <input id="bountyImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+          <div id="bountyImagePreview" class="bounty-image-preview" hidden></div>
+          <button class="button primary" type="submit" data-motion-effect="complete-burst">发布悬赏</button>
+          <p id="bountyStatus" class="import-status"></p>
+        </form>
+
+        <section class="bounty-board" aria-live="polite">
+          <div class="list-heading">
+            <h2>悬赏列表</h2>
+            <span id="bountyCount">0 条</span>
+          </div>
+          <div id="bountyList" class="bounty-list obs-timeline"></div>
+        </section>
+      </section>
+    </main>
+    </div>
+
+    <script>
+      window.SHULI_SITE_CONFIG = window.SHULI_SITE_CONFIG || {
+        useApi: false,
+        apiBase: "",
+        deployment: "local",
+      };
+    </script>
+    <script src="shuli-runtime-config.js?v=20260705-local-preview-auth"></script>
+    <script type="module" src="/src/core/bootstrap.mjs"></script>
+    <script src="motion.js"></script>
+    <script src="bounty.js?v=20260621-crane-bounty"></script>
+  </body>
+</html>

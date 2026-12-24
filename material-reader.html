@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>资料阅读 | 数理千知</title>
+    <script src="theme.js?v=20260622-dark-mode"></script>
+    <link rel="stylesheet" href="styles.css?v=20260705-dark-readable-polish" />
+    <link rel="stylesheet" href="styles/observatory-tokens.css">
+    <link rel="stylesheet" href="styles/shuli-motion.css">
+    <link rel="stylesheet" href="styles/observatory-shell.css">
+    <link rel="stylesheet" href="styles/observatory-content.css?v=20260811-reader-performance">
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["$", "$"], ["\\(", "\\)"]],
+          displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+          processEscapes: true,
+          macros: {
+            xlongequal: ["\\overset{#2}{=}", 2, ""],
+          },
+        },
+        options: {
+          skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+        },
+        startup: {
+          typeset: false,
+          pageReady: () =>
+            MathJax.startup.defaultPageReady().then(() => {
+              window.typesetMaterialMath = async (root, summary) => {
+                const chapter = root.querySelector(".note-chapter") || root;
+                const blocks = [summary, ...chapter.children].filter(Boolean);
+                // Yield between batches so long notes remain scrollable while formulas render.
+                for (let index = 0; index < blocks.length; index += 16) {
+                  await MathJax.typesetPromise(blocks.slice(index, index + 16));
+                  await new Promise(resolve => setTimeout(resolve, 0));
+                }
+              };
+              window.dispatchEvent(new Event("shuli:reader-math-ready"));
+            }),
+        },
+      };
+    </script>
+    <script defer src="math-fallback.js?v=20260619-online-reader-2"></script>
+    <script async id="MathJax-script" src="/vendor/mathjax/tex-mml-chtml.js"></script>
+    <script defer src="experience.js?v=20260704-redesign-model"></script>
+    <script defer src="materials-harbor.js?v=20260717-materials-3d-cosmos-v24"></script>
+    <script>window.SHULI_SITE_CONFIG = window.SHULI_SITE_CONFIG || { useApi: false, apiBase: "", deployment: "local" };</script>
+    <script defer src="shuli-runtime-config.js?v=20260718-community-reader"></script>
+    <script type="module" src="/src/core/bootstrap.mjs"></script>
+    <script type="module" src="/src/materials/deep-link.mjs"></script>
+    <script type="module" src="/material-reader.js?v=20260811-reader-performance"></script>
+  </head>
+  <body class="note-body">
+    <a class="obs-skip-link" href="#mainContent">跳到主要内容</a>
+    <div class="obs-shell">
+      <div class="obs-ambient" aria-hidden="true"></div>
+    <header class="note-topbar obs-topbar">
+      <a class="brand" href="./#home" aria-label="返回数理千知首页">
+        <img src="assets/shuli-qianzhi-logo.png?v=20260621-crane-source" alt="" />
+        <span>
+          <strong>数理千知</strong>
+          <small>Online Materials</small>
+        </span>
+      </a>
+      <nav class="note-nav" aria-label="资料导航">
+        <a href="./#materials" data-motion-effect="hover-ripple">资料库</a>
+        <a href="./#practice" data-motion-effect="hover-ripple">题库平台</a>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle data-motion-effect="orbit-turn" aria-label="切换深色模式" aria-pressed="false">
+        <span class="theme-toggle-orbit" data-motion-orbit aria-hidden="true"></span>
+        <span data-theme-label>深色</span>
+      </button>
+      <button id="readerSettingsToggle" class="theme-toggle reader-settings-toggle" type="button" data-motion-effect="press" aria-expanded="false" aria-controls="readerSettingsPanel">
+        阅读
+      </button>
+    </header>
+
+    <main id="mainContent" class="note-shell obs-main obs-reader-frame">
+      <section class="note-hero reader-hero">
+        <p id="readerEyebrow" class="eyebrow">Material reader</p>
+        <h1 id="readerTitle">资料阅读</h1>
+        <p id="readerSummary">正在载入资料内容...</p>
+        <div id="readerMeta" class="reader-meta"></div>
+      </section>
+
+      <aside id="readerToc" class="note-toc" aria-label="资料目录"></aside>
+
+      <section id="readerSettingsPanel" class="reader-settings-panel" hidden aria-label="阅读设置"></section>
+
+      <nav class="reader-tool-dock" aria-label="阅读器视图与摘取工具">
+        <div class="reader-layout-controls" role="group" aria-label="阅读布局">
+          <button id="readerTocToggle" type="button" aria-controls="readerToc" aria-expanded="true" data-motion-effect="press">目录</button>
+          <button id="readerFocusToggle" type="button" aria-pressed="false" data-motion-effect="press">专注</button>
+          <button id="readerNotesToggle" type="button" aria-controls="readerNotesPanel" aria-expanded="false" data-motion-effect="press">批注</button>
+        </div>
+        <div class="reader-zoom-controls" role="group" aria-label="资料缩放">
+          <button id="readerZoomOut" type="button" data-motion-effect="press" aria-label="缩小资料">−</button>
+          <output id="readerZoom" aria-live="polite">100%</output>
+          <button id="readerZoomIn" type="button" data-motion-effect="press" aria-label="放大资料">＋</button>
+        </div>
+        <details id="readerFitMenu" class="reader-fit-menu" open>
+          <summary>适配</summary>
+          <div role="group" aria-label="页面适配方式">
+            <button id="readerFitPage" type="button" data-motion-effect="press">适合页面</button>
+            <button id="readerFitWidth" type="button" data-motion-effect="press">适合宽度</button>
+            <button id="readerActualSize" type="button" data-motion-effect="press">100%</button>
+          </div>
+        </details>
+        <div class="reader-cutter-controls">
+          <div class="reader-cut-modes" role="group" aria-label="裁剪模式">
+            <button type="button" data-cut-mode="freehand" data-motion-effect="select-trace" aria-pressed="true">自由</button>
+            <button type="button" data-cut-mode="rectangle" data-motion-effect="select-trace" aria-pressed="false">矩形</button>
+          </div>
+          <button id="readerCutter" class="reader-cutter-button" type="button" data-motion-effect="press" aria-pressed="false">
+            <span aria-hidden="true">✂</span> 裁纸刀
+          </button>
+        </div>
+        <div id="readerSelectionActions" class="reader-selection-actions" hidden>
+          <button id="readerAnnotateSelection" type="button" hidden>批注选中文字</button>
+          <span id="readerSelectionStatus" role="status"></span>
+        </div>
+      </nav>
+
+      <div id="readerPositionNotice" class="reader-position-notice" role="status" hidden></div>
+      <nav id="readerPagination" class="reader-pagination" aria-label="资料分页" hidden>
+        <button type="button" data-page-previous>上一页</button>
+        <span data-page-number aria-live="polite">第 1 / 1 页</span>
+        <button type="button" data-page-next>下一页</button>
+        <small data-page-hint></small>
+      </nav>
+      <aside id="readerNotesPanel" class="reader-notes-panel" aria-label="阅读批注面板" hidden>
+        <div class="reader-notes-heading">
+          <div><strong id="readerNotesHeading">我的批注</strong><span id="readerNotesScope">仅自己可见</span></div>
+          <button id="readerNotesClose" type="button">关闭批注</button>
+        </div>
+        <div class="reader-note-tabs" role="tablist" aria-label="批注可见范围">
+          <button id="readerPrivateTab" type="button" role="tab" aria-controls="readerPrivatePane" aria-selected="true">私人批注</button>
+          <button id="readerPublicTab" type="button" role="tab" aria-controls="readerPublicPane" aria-selected="false">共享讨论</button>
+        </div>
+        <blockquote id="readerNotesQuote" class="reader-notes-quote" hidden></blockquote>
+        <div id="readerPrivatePane" role="tabpanel" aria-labelledby="readerPrivateTab">
+        <label class="reader-notes-editor">
+          <span>我的批注</span>
+          <textarea id="readerNotesEditor" aria-label="我的批注" rows="5" maxlength="5000" placeholder="写下这段资料给你的提醒、疑问或推导"></textarea>
+        </label>
+        <div class="reader-notes-actions">
+          <button id="readerNotesSave" type="button">保存私人批注</button>
+          <button id="readerNotesSync" type="button" hidden>重试同步</button>
+          <span id="readerNotesStatus" role="status"></span>
+        </div>
+        <div id="readerNotesList" class="reader-notes-list" aria-live="polite"></div>
+        </div>
+        <div id="readerPublicPane" role="tabpanel" aria-labelledby="readerPublicTab" hidden>
+          <p id="readerDiscussionHint" class="reader-discussion-hint">共享讨论仅对可访问本资料的站内成员可见。</p>
+          <div id="readerDiscussionsList" class="reader-notes-list"></div>
+          <button id="readerDiscussionsMore" type="button" hidden>加载更多讨论</button>
+          <div id="readerDiscussionReply" class="reader-discussion-reply" hidden><span></span><button id="readerDiscussionCancelReply" type="button">取消回复</button></div>
+          <label class="reader-notes-editor"><span>写下你的讨论</span><textarea id="readerDiscussionEditor" aria-label="共享讨论内容" rows="4" maxlength="5000" placeholder="补充条件、提出问题或回复同伴"></textarea></label>
+          <div class="reader-notes-actions"><button id="readerDiscussionPublish" type="button">发布到站内成员</button><button id="readerDiscussionsRetry" type="button">刷新讨论</button></div>
+          <p id="readerDiscussionsStatus" role="status"></p>
+        </div>
+      </aside>
+      <div id="readerViewport" class="reader-viewport" tabindex="0" aria-label="可缩放资料页面">
+        <div id="readerSourceStage" class="reader-source-stage" data-source-kind="html-note">
+          <section id="readerContent" class="note-content">
+            <article class="note-chapter reader-state">
+              <h2>正在载入</h2>
+              <p>如果长时间没有显示，请返回资料库重新打开。</p>
+            </article>
+          </section>
+          <canvas id="readerCutOverlay" class="reader-cut-overlay" aria-label="裁纸刀自由轮廓"></canvas>
+        </div>
+      </div>
+      <div id="readerCutActions" class="reader-cut-actions" hidden role="toolbar" aria-label="确认或撤销裁剪">
+        <span id="readerCutStatus">沿需要摘取的区域自由划线</span>
+        <div id="readerCutPreviewActions" class="reader-cut-action-group">
+          <button type="button" data-cut-action="redraw">重画</button>
+          <button type="button" data-cut-action="cancel">取消</button>
+          <button class="button primary small" type="button" data-cut-action="confirm" data-motion-effect="complete-burst">保存素材</button>
+        </div>
+        <div id="readerCutResultActions" class="reader-cut-action-group" hidden>
+          <a id="readerClipNotebook" class="button primary small" aria-disabled="true">发送到魔法笔记</a>
+          <a id="readerClipLibrary" class="button small" aria-disabled="true">查看素材</a>
+          <button type="button" data-cut-action="continue">继续裁取</button>
+        </div>
+      </div>
+    </main>
+    </div>
+    <script src="motion.js"></script>
+    <script type="module" src="/src/reader/main.mjs?v=20260811-region-capture"></script>
+  </body>
+</html>

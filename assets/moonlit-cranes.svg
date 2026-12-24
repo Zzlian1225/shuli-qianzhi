@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 270" preserveAspectRatio="xMidYMax slice" fill="none">
+  <defs>
+    <radialGradient id="haze">
+      <stop stop-color="#b6d0e9" stop-opacity=".25"/>
+      <stop offset=".46" stop-color="#819fc6" stop-opacity=".105"/>
+      <stop offset="1" stop-color="#94B9D0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#7094b3" stop-opacity=".46"/>
+      <stop offset=".78" stop-color="#617e9e" stop-opacity=".075"/>
+    </linearGradient>
+    <linearGradient id="stone" x2=".25" y2="1">
+      <stop stop-color="#1b354e"/>
+      <stop offset="1" stop-color="#101d32"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1=".2" y1="0" x2=".4" y2="1">
+      <stop stop-color="#f2e5cb"/>
+      <stop offset="1" stop-color="#b9cede" stop-opacity=".66"/>
+    </linearGradient>
+    <linearGradient id="lake" x1=".55" y1="0" x2=".5" y2="1">
+      <stop stop-color="#99b6d0" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#203957" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="brush" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".052 .17" numOctaves="3" result="ink" seed="13"/>
+      <feDisplacementMap in="SourceGraphic" in2="ink" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <g id="crane" fill="#d5e0e5">
+      <path d="M-19 2Q-7 0-3-2Q1-4 6-1Q10 0 16-3L20-2L16-1Q12-1 8 1Q2 4-7 2Z"/>
+      <path d="M-6 1Q-10-9-17-13L-15-13L-20-17Q-10-13-5-12Q1-10 3 0Z"/>
+      <path d="M-3 0Q-4-4 0-8Q8-13 10-18L10-14L14-18Q12-10 8-7Q6-6 4 0Z" opacity=".7"/>
+      <path d="m-19 3 14-2m-11 3 14-2" stroke="#c6d5e0" stroke-width=".65"/>
+      <path d="m16-3 5 1-4 .3Z" fill="#dfb679"/>
+    </g>
+  </defs>
+  <circle cx="338" cy="86" r="144" fill="url(#haze)"/>
+  <circle cx="338" cy="86" r="26" fill="url(#pearl)"/>
+  <circle cx="338" cy="86" r="32" stroke="#c9d6e5" stroke-opacity=".19" stroke-width=".65"/>
+  <g stroke="#aec4d8" stroke-width=".7" opacity=".29">
+    <path d="M87 121q55-9 134-3t144-1m-91-11q71-5 136-1m-87-5q46 2 82-1M135 137q64 4 148-2"/>
+    <path d="M279 8A172 172 0 0 1 505 146" stroke-dasharray="1 5"/>
+  </g>
+  <g filter="url(#brush)">
+    <path fill="url(#mist)" d="M0 173L128 168L160 156L193 161L230 144L241 145L262 132L284 144L296 142L311 151L351 156L384 146L394 150L430 131L446 135L481 105L492 109L507 91L519 102L563 77L580 86V225H0Z"/>
+    <path fill="url(#mist)" opacity=".85" d="M0 206L99 159L116 170L141 160L181 151L193 156L202 160L213 159L245 171L266 167L288 177L326 181L368 176L415 152L443 158L507 135L524 149L580 105V212H0Z"/>
+    <path fill="url(#stone)" d="M0 183L101 165L147 169L173 162L199 174L221 174L241 186L262 182L314 199L360 198L389 185L412 183L436 162L460 159L472 140L485 145L506 116L522 122L541 107L580 98V270H0Z"/>
+  </g>
+  <path fill="url(#lake)" d="M120 196q87 2 209-2l106-2 72 78H88Z"/>
+  <g stroke="#cedae0" stroke-linecap="round" opacity=".45">
+    <path d="M330 199h18m-31 4h19m6 1h11m-26 4h23m-12 4h28m-52 2h24m-15 4h31m-10 5h15m-21 5h13m-49 8h44m-4 7h23m-38 11h18" stroke-width=".85"/>
+    <path d="M207 201h73m-7 8h41m56-10h83m-71 9h48m-143 13h24m-62 9h26m80 3h33m-21 17h52" stroke-width=".55"/>
+  </g>
+  <g fill="#0e1b2c" filter="url(#brush)">
+    <path d="M0 168q95 0 163 13l40 15 56 8 16 11 34 6-79 8-17 14 69 2 21 25H0Z"/>
+    <path d="M580 114l-53 6-29 27-22 6-13 22-18 2-22 19-41 7 43 8 11 10-29 6-17 15-29 13 26 15h193Z"/>
+  </g>
+  <use href="#crane" transform="translate(271 82) rotate(-11) scale(.84)"/>
+  <use href="#crane" transform="translate(231 98) rotate(-5) scale(.51)"/>
+  <use href="#crane" transform="translate(254 109) rotate(-13) scale(.36)"/>
+</svg>

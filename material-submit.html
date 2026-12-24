@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>资料投稿 | 数理千知</title>
+    <script src="theme.js?v=20260622-dark-mode"></script>
+    <link rel="stylesheet" href="styles.css?v=20260705-dark-readable-polish" />
+    <link rel="stylesheet" href="styles/observatory-tokens.css">
+    <link rel="stylesheet" href="styles/shuli-motion.css">
+    <link rel="stylesheet" href="styles/observatory-shell.css">
+    <link rel="stylesheet" href="styles/observatory-content.css">
+    <link rel="stylesheet" href="styles/material-import.css">
+  </head>
+  <body>
+    <a class="obs-skip-link" href="#mainContent">跳到主要内容</a>
+    <div class="obs-shell">
+      <div class="obs-ambient" aria-hidden="true"></div>
+    <header class="topbar obs-topbar">
+      <a class="brand" href="index.html#home" aria-label="返回数理千知首页">
+        <span class="brand-mark">
+          <img src="assets/shuli-qianzhi-logo.png?v=20260621-crane-source" alt="" />
+        </span>
+        <span>
+          <strong>数理千知</strong>
+          <small>MATH CRANE STUDIO</small>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="index.html#home">博客</a>
+        <a href="index.html#materials">资料</a>
+        <a href="index.html#practice">题库平台</a>
+        <a href="index.html#discussion">讨论</a>
+        <a href="index.html#bounty">悬赏</a>
+      </nav>
+      <div class="topbar-tools">
+        <button class="theme-toggle" type="button" data-theme-toggle data-motion-effect="orbit-turn" aria-label="切换深色模式" aria-pressed="false">
+          <span class="theme-toggle-orbit" data-motion-orbit aria-hidden="true"></span>
+          <span data-theme-label>深色</span>
+        </button>
+        <a class="topbar-action" href="index.html#materials">返回资料库</a>
+      </div>
+    </header>
+
+    <main id="mainContent" class="material-submit-shell obs-main">
+      <div class="page-intro">
+        <p class="eyebrow">Contribution</p>
+        <h1>资料投稿</h1>
+        <p>投稿进入审核，公开后标注作者与标签。</p>
+      </div>
+
+      <div id="materialSubmitGate" class="access-gate" hidden>
+        <h2>登录后可投稿</h2>
+        <p>请先登录，或凭邀请码注册后导入资料。</p>
+        <a class="button primary" href="index.html#home">返回登录</a>
+      </div>
+
+      <section id="materialSubmitApp" class="material-contribution-panel obs-form-section" aria-labelledby="materialContributionTitle" hidden>
+        <div class="material-column-head">
+          <div>
+            <p class="post-meta">Markdown</p>
+            <h2 id="materialContributionTitle">提交资料</h2>
+          </div>
+          <span id="materialSubmitUser">未登录</span>
+        </div>
+        <form id="materialSubmissionForm" class="material-submission-form">
+          <input id="materialSubmissionId" type="hidden" />
+          <section id="materialFileImport" class="wide material-file-import" aria-labelledby="materialFileImportTitle" hidden>
+            <h3 id="materialFileImportTitle">按章节导入 Markdown</h3>
+            <p>最多 26 篇，每篇不超过 1 MiB。先检查并保存待审稿，再用阅读器预览；不会自动公开。</p>
+            <label>选择章节文件<input id="materialFilesInput" type="file" accept=".md,text/markdown" multiple /></label>
+            <div id="materialImportQueue" class="material-import-queue" aria-label="待导入章节"></div>
+            <div class="material-form-actions">
+              <button id="saveMaterialDraft" class="button ghost small" type="button" disabled>更新选中章节</button>
+              <button id="submitMaterialBatch" class="button primary small" type="button" disabled>整批保存待审稿</button>
+              <button id="clearMaterialBatch" class="button ghost small" type="button" disabled>清空未提交队列</button>
+            </div>
+            <p id="materialImportStatus" role="status" aria-live="polite"></p>
+            <div id="materialImportResults" class="material-import-results"></div>
+          </section>
+          <label>
+            资料标题
+            <input id="materialTitleInput" type="text" maxlength="90" placeholder="如 实变函数测度论速记" required />
+          </label>
+          <label>
+            作者署名
+            <input id="materialAuthorInput" type="text" maxlength="40" placeholder="如 连同学 / 22级学长" required />
+          </label>
+          <label>
+            所属板块
+            <select id="materialTrackInput">
+              <option value="undergraduate">本科课程</option>
+              <option value="postgraduate">考研专区</option>
+              <option value="cet">四六级备考</option>
+              <option value="modeling">数学建模</option>
+              <option value="senior-talk">学长学姐说</option>
+            </select>
+          </label>
+          <label>
+            课程/专栏
+            <input id="materialCourseInput" type="text" maxlength="40" placeholder="如 实变函数、考研英语、数学建模" required />
+          </label>
+          <label class="wide">
+            关键词标签
+            <input id="materialTagsInput" type="text" maxlength="120" placeholder="用逗号分隔，如 测度,积分,期末" />
+          </label>
+          <label>章节<input id="materialChapterInput" type="text" maxlength="120" placeholder="第二章 数列极限" /></label>
+          <label>书目 / 专题<input id="materialBookInput" type="text" maxlength="160" placeholder="数学分析习题精编 · 上册" /></label>
+          <label>排序<input id="materialOrderInput" type="number" min="0" max="1000000" step="1" value="0" /></label>
+          <label>资料类型<input id="materialTypeInput" type="text" maxlength="60" value="Markdown 笔记" /></label>
+          <label class="wide">原书来源 / 整理说明<input id="materialSourceInput" type="text" maxlength="500" placeholder="标明参考章节与本站新增讲解" /></label>
+          <input id="materialEditorialInput" type="hidden" value="draft" />
+          <label class="wide">
+            摘要
+            <input id="materialSummaryInput" type="text" maxlength="180" placeholder="一句话概括资料内容" required />
+          </label>
+          <label class="wide">
+            Markdown 内容
+            <textarea id="materialContentInput" rows="12" placeholder="粘贴 Obsidian Markdown，支持 LaTeX，如 $\\int_E f$。" required></textarea>
+          </label>
+          <div class="material-form-actions wide">
+            <button class="button primary" type="submit" data-motion-effect="complete-burst">提交审核</button>
+            <button id="cancelMaterialEdit" class="button ghost" type="button" hidden>取消编辑</button>
+            <span id="materialSubmissionStatus" class="import-status"></span>
+          </div>
+        </form>
+      </section>
+
+      <section id="materialReviewPanel" class="material-review-panel material-contribution-panel obs-timeline" hidden>
+        <div class="import-title">
+          <strong>待审资料</strong>
+          <span id="materialReviewCount">0 份</span>
+        </div>
+        <div id="materialReviewList" class="material-review-list"></div>
+      </section>
+    </main>
+    </div>
+
+    <script>
+      window.SHULI_SITE_CONFIG = window.SHULI_SITE_CONFIG || {
+        useApi: false,
+        apiBase: "",
+        deployment: "local",
+      };
+    </script>
+    <script src="shuli-runtime-config.js?v=20260705-local-preview-auth"></script>
+    <script type="module" src="/src/core/bootstrap.mjs"></script>
+    <script src="motion.js"></script>
+    <script type="module" src="material-submit.js?v=20260906-chapter-import"></script>
+  </body>
+</html>

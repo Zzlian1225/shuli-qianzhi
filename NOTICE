@@ -1,0 +1,46 @@
+数理千知 / 魔法笔记
+Copyright (C) 2026 数理千知 contributors
+
+License: GNU Affero General Public License version 3 only
+SPDX-License-Identifier: AGPL-3.0-only
+
+This distribution incorporates and modifies portions of PenEcho 0.6.0,
+originally published at https://github.com/penecho/penecho and licensed
+under AGPL-3.0-only.
+
+Upstream copyright:
+Copyright (C) 2026 PenEcho authors and contributors
+
+Modification notice (2026-07-22): the notebook workspace, fixed-page model,
+input pipeline, answer presentation, storage, server integration, visual
+design, and product navigation are being adapted for 数理千知. This is an
+independent modified version. It is not endorsed by, affiliated with, or an
+official release of the PenEcho project.
+
+Users interacting with the deployed application over a network can obtain
+the exact Corresponding Source for the running version from /source.html at
+no charge. The source offer, build instructions, notices, and license must
+remain available with every public deployment of this modified version.
+
+The PenEcho name and brand assets are not used as this product's identity.
+See TRADEMARKS.md and src/magic-notebook/penecho/NOTICE for the preserved
+upstream notice.
+
+The online material reader includes the unmodified MathJax 3.2.2 runtime,
+distributed under Apache-2.0 by the MathJax project.
+Components and fonts are served from /vendor/mathjax/; its license is included
+at /vendor/mathjax/LICENSE. Package source: https://github.com/mathjax/MathJax.
+
+The new workspace embeds the official Excalidraw 0.18.1 component and React
+18.3.1, under the MIT license. The existing PenEcho-based notebook remains
+available as a separate compatibility entry. New workspace code is part of
+this AGPL-3.0-only application; the upstream editor is not represented as an
+original implementation by this project.
+Upstream source: https://github.com/excalidraw/excalidraw and
+https://github.com/facebook/react. Excalidraw font resources are served
+locally from /vendor/excalidraw/fonts/ with their original font metadata.
+
+Public edition (2026-12-24)
+This edition substitutes original teaching examples, includes a loopback-only
+development server and adjusts the graph preview and search results.
+Site content, user records and operational credentials are not bundled.

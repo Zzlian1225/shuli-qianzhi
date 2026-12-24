@@ -1,0 +1,471 @@
+#learningMapView.is-active {
+  display: block;
+  width: 100vw;
+  height: calc(100dvh - var(--site-header-height, 5.75rem));
+  min-height: 0;
+  max-height: calc(100dvh - var(--site-header-height, 5.75rem));
+  margin: 0 0 0 calc(50% - 50vw);
+  padding: 0;
+}
+
+.learning-cosmos {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+  color: #effbff;
+  background:
+    radial-gradient(ellipse at 68% 28%, rgba(255, 137, 73, 0.17), transparent 28%),
+    radial-gradient(ellipse at 38% 62%, rgba(69, 232, 197, 0.16), transparent 32%),
+    radial-gradient(ellipse at 50% 42%, rgba(39, 123, 255, 0.28), transparent 50%),
+    linear-gradient(155deg, #020815 0%, #06162d 48%, #07101e 100%);
+}
+
+.learning-cosmos[data-appearance="light"] {
+  color: #123c43;
+  background:
+    radial-gradient(ellipse at 73% 20%, rgba(189, 139, 67, .14), transparent 27%),
+    radial-gradient(ellipse at 30% 66%, rgba(42, 105, 94, .2), transparent 34%),
+    linear-gradient(155deg, rgba(190, 216, 208, .76), rgba(151, 190, 181, .72)),
+    url("../assets/ambient-day-qingshan-v1.webp") center / cover no-repeat,
+    #b8d2cc;
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-vignette {
+  background:
+    radial-gradient(circle at center, transparent 42%, rgba(35, 78, 77, .18) 100%),
+    linear-gradient(180deg, rgba(249, 252, 249, .08), transparent 30%, rgba(41, 83, 78, .14));
+  mix-blend-mode: normal;
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-toolbar .button,
+.learning-cosmos[data-appearance="light"] .learning-cosmos-actions {
+  border-color: rgba(37, 93, 99, .34);
+  color: #163f46;
+  background: rgba(239, 247, 244, .88);
+  box-shadow: 0 14px 34px rgba(38, 73, 72, .16), inset 0 1px rgba(255, 255, 255, .86);
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-toolbar .button:hover {
+  border-color: rgba(39, 111, 103, .64);
+  color: #0e3439;
+  background: rgba(249, 252, 250, .96);
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-hint,
+.learning-cosmos[data-appearance="light"] .learning-cosmos-actions-label {
+  color: rgba(20, 62, 68, .74);
+  text-shadow: 0 1px rgba(255, 255, 255, .72);
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip {
+  border-color: rgba(40, 99, 101, .34);
+  color: #153e45;
+  background: linear-gradient(145deg, rgba(247, 251, 248, .96), rgba(220, 235, 230, .93));
+  box-shadow: 0 20px 46px rgba(40, 72, 72, .2), inset 0 1px rgba(255, 255, 255, .9);
+}
+
+.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip > span,
+.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip-stats b { color: #286d63; }
+.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip small,
+.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip-stats small { color: rgba(35, 73, 78, .7); }
+
+.learning-cosmos canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.learning-cosmos canvas:focus-visible {
+  outline: 2px solid rgba(119, 232, 255, 0.92);
+  outline-offset: -4px;
+}
+
+.learning-cosmos canvas:active,
+.learning-cosmos.is-dragging canvas { cursor: grabbing; }
+
+.learning-cosmos.is-mobile-starfield canvas { cursor: grab; }
+.learning-cosmos.is-mobile-starfield.is-dragging canvas { cursor: grabbing; }
+.learning-cosmos.is-mobile-starfield .learning-cosmos-vignette {
+  background: radial-gradient(circle at center, transparent 46%, rgba(0, 5, 15, 0.34) 100%);
+  mix-blend-mode: normal;
+}
+.learning-cosmos.is-mobile-starfield .learning-cosmos-toolbar .button {
+  min-width: 2.6rem;
+  background: rgba(4, 17, 37, 0.58);
+}
+
+.learning-cosmos-vignette {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at center, transparent 38%, rgba(0, 5, 15, 0.52) 100%),
+    linear-gradient(180deg, rgba(3, 11, 28, 0.08), transparent 28%, rgba(1, 6, 16, 0.34));
+  mix-blend-mode: multiply;
+}
+
+.learning-cosmos-toolbar {
+  position: absolute;
+  z-index: 5;
+  top: clamp(0.75rem, 2vw, 1.25rem);
+  left: clamp(0.75rem, 2vw, 1.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.learning-cosmos .button {
+  min-height: 2.35rem;
+  border: 1px solid rgba(138, 219, 255, 0.24);
+  border-radius: 999px;
+  color: #f3fbff;
+  background: rgba(5, 17, 38, 0.64);
+  box-shadow: 0 12px 34px rgba(0, 5, 20, 0.22);
+  backdrop-filter: blur(16px) saturate(135%);
+}
+
+.learning-cosmos .button:hover {
+  border-color: rgba(111, 237, 210, 0.78);
+  color: #ffffff;
+  background: rgba(11, 34, 66, 0.82);
+}
+
+.learning-cosmos-hint {
+  margin-left: 0.25rem;
+  color: rgba(221, 240, 255, 0.62);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.48);
+}
+
+.learning-cosmos-tooltip {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  gap: 0.18rem;
+  padding: 0.68rem 0.82rem 0.72rem;
+  border: 1px solid rgba(125, 222, 255, 0.28);
+  border-radius: 0.85rem;
+  pointer-events: none;
+  color: #f4fbff;
+  background: linear-gradient(145deg, rgba(8, 27, 55, 0.9), rgba(6, 17, 37, 0.8));
+  box-shadow: 0 18px 50px rgba(0, 7, 24, 0.45), inset 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(145%);
+  transform: translate3d(0, 0, 0);
+}
+
+.learning-cosmos-tooltip[hidden],
+.learning-cosmos-actions[hidden],
+.learning-cosmos-fallback[hidden] { display: none; }
+
+.learning-cosmos-tooltip > span {
+  color: #71e7cf;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.learning-cosmos-tooltip strong { font-size: 0.98rem; line-height: 1.25; }
+.learning-cosmos-tooltip small { color: rgba(220, 237, 255, 0.68); font-size: 0.76rem; }
+
+.learning-cosmos-tooltip-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.48rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(125, 222, 255, 0.16);
+}
+
+.learning-cosmos-tooltip-stats > span { display: grid; gap: 0.08rem; min-width: 3.25rem; }
+.learning-cosmos-tooltip-stats b { color: #f7feff; font-size: 0.82rem; }
+.learning-cosmos-tooltip-stats small { color: rgba(166, 221, 239, 0.58); font-size: 0.58rem; }
+
+body[data-active-route="map"] { overflow: hidden; }
+body[data-active-route="map"] .site-footer { display: none; }
+
+.learning-cosmos-actions {
+  position: absolute;
+  z-index: 5;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.52rem;
+  border: 1px solid rgba(124, 213, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(5, 18, 38, 0.68);
+  box-shadow: 0 22px 60px rgba(0, 5, 20, 0.4);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.learning-cosmos-actions-label {
+  max-width: 14rem;
+  padding: 0 0.65rem;
+  overflow: hidden;
+  color: rgba(231, 245, 255, 0.72);
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.learning-cosmos-accessible-controls:focus-within {
+  z-index: 8;
+  width: min(23rem, calc(100% - 2rem)) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 1rem !important;
+  overflow: auto !important;
+  clip-path: none;
+  white-space: normal !important;
+  color: #effbff;
+  background: rgba(5, 18, 38, 0.94);
+}
+
+.learning-cosmos-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learning-cosmos-list button { width: 100%; text-align: left; }
+
+.learning-cosmos-fallback {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding: clamp(1rem, 5vw, 4rem);
+  overflow-y: auto;
+  color: #effbff;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(90, 166, 255, 0.14) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 72%, rgba(112, 240, 206, 0.16) 0 1px, transparent 2px),
+    radial-gradient(circle at 65% 22%, rgba(62, 205, 222, 0.2), transparent 34%),
+    radial-gradient(circle at 34% 74%, rgba(255, 148, 86, 0.09), transparent 28%),
+    linear-gradient(145deg, #020817, #071c34);
+  background-size: 97px 113px, 137px 151px, auto, auto, auto;
+}
+
+.learning-cosmos-fallback-panel {
+  width: min(42rem, 100%);
+  margin-inline: auto;
+}
+
+.learning-cosmos-fallback-panel {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid rgba(112, 232, 255, 0.2);
+  border-radius: 1.4rem;
+  background: linear-gradient(145deg, rgba(8, 27, 55, 0.84), rgba(4, 13, 30, 0.72));
+  box-shadow: 0 28px 80px rgba(0, 5, 20, 0.38), inset 0 1px rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+
+.learning-cosmos-fallback-panel h2,
+.learning-cosmos-fallback-panel p { margin-block: 0.25rem; }
+
+.learning-cosmos-fallback-routes { margin-top: 1.25rem; }
+
+.learning-cosmos-fallback-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learning-cosmos-fallback-list .button {
+  width: auto;
+  min-height: 2.65rem;
+  border-color: rgba(112, 232, 255, 0.24);
+  border-radius: 999px;
+  color: #eefaff;
+  background: rgba(5, 18, 40, 0.62);
+}
+
+.learning-cosmos-fallback-list .button:hover,
+.learning-cosmos-fallback-list .button[aria-current="true"] {
+  border-color: rgba(112, 240, 206, 0.62);
+  background: linear-gradient(120deg, rgba(51, 155, 255, 0.34), rgba(103, 229, 197, 0.25));
+}
+
+.learning-cosmos-legacy-fallback { display: none !important; }
+.learning-cosmos.is-fallback .learning-cosmos-actions { z-index: 9; }
+
+.learning-cosmos :focus-visible { outline: 2px solid #8ce8ff; outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  #learningMapView.is-active { height: calc(100dvh - var(--site-header-height, 8.25rem)); max-height: calc(100dvh - var(--site-header-height, 8.25rem)); }
+  .learning-cosmos { height: 100%; min-height: 0; }
+  .learning-cosmos-hint { display: none; }
+  .learning-cosmos-toolbar { right: 0.75rem; justify-content: space-between; }
+  .learning-cosmos-actions {
+    right: 0.65rem;
+    bottom: 0.65rem;
+    left: 0.65rem;
+    justify-content: center;
+    border-radius: 1rem;
+  }
+  .learning-cosmos-actions-label { display: none; }
+  .learning-cosmos-actions .button { flex: 1; padding-inline: 0.55rem; }
+  .learning-cosmos.is-mobile-starfield .learning-cosmos-toolbar { top: .65rem; left: .65rem; right: .65rem; }
+  .learning-cosmos.is-mobile-starfield .learning-cosmos-actions {
+    bottom: max(.65rem, env(safe-area-inset-bottom));
+    border-color: rgba(111, 229, 239, .28);
+    background: rgba(5, 20, 42, .78);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-cosmos,
+  .learning-cosmos * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* The content catalog stays independent of the 3D renderer and its fallback. */
+.learning-cosmos .cosmos-search {
+  position: absolute;
+  z-index: 12;
+  top: clamp(.75rem, 2vw, 1.25rem);
+  right: clamp(.75rem, 2vw, 1.5rem);
+  width: clamp(18rem, 34vw, 33rem);
+  max-width: calc(100% - 1.5rem);
+  color: #e3e8f2;
+  font: 400 .84rem/1.5 var(--shuli-font-ui, system-ui, sans-serif);
+}
+
+.cosmos-search-shell {
+  display: flex;
+  align-items: center;
+  min-height: 2.65rem;
+  padding: 0 .65rem 0 .8rem;
+  border: 1px solid rgba(181, 197, 221, .3);
+  border-radius: .65rem;
+  background: rgba(11, 17, 31, .9);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .16), inset 0 1px rgba(222, 232, 255, .04);
+  backdrop-filter: blur(18px);
+}
+
+.cosmos-search-shell:focus-within { border-color: rgba(215, 224, 242, .7); }
+.cosmos-search-label { flex: 0 0 auto; margin: 0 .75rem 0 0; color: #c6cedd; font-size: .76rem; letter-spacing: .1em; }
+.learning-cosmos .cosmos-search-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: .4rem 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  color: #edf0f7;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+}
+
+.learning-cosmos .cosmos-search-input:focus-visible { outline: 0; }
+.learning-cosmos .cosmos-search-input::placeholder { color: #a3aec1; opacity: 1; }
+.cosmos-search-input::-webkit-search-cancel-button { display: none; }
+.learning-cosmos .cosmos-search-clear {
+  flex: 0 0 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: .3rem;
+  color: #c7cfde;
+  background: transparent;
+  box-shadow: none;
+  font: 400 1.3rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.cosmos-search-panel {
+  margin-top: .45rem;
+  padding: .55rem;
+  border: 1px solid rgba(181, 197, 221, .25);
+  border-radius: .75rem;
+  background: rgba(12, 18, 32, .98);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(22px);
+}
+
+.cosmos-search [hidden] { display: none !important; }
+.cosmos-search-filters { display: flex; gap: .2rem; }
+.learning-cosmos .cosmos-search-kind {
+  flex: 1;
+  min-width: 0;
+  min-height: 2rem;
+  padding: .25rem .35rem;
+  border: 1px solid transparent;
+  border-radius: .4rem;
+  color: #aeb9cb;
+  background: transparent;
+  box-shadow: none;
+  font: 500 .75rem/1.4 var(--shuli-font-ui, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.learning-cosmos .cosmos-search-kind[aria-pressed="true"] { border-color: rgba(194, 207, 227, .24); color: #eff2f8; background: rgba(184, 202, 231, .1); }
+.cosmos-search-status { margin: .4rem .35rem; color: #aeb9cb; font-size: .72rem; }
+.cosmos-search-results { max-height: min(29rem, calc(100dvh - var(--site-header-height, 5.75rem) - 9rem)); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.learning-cosmos .cosmos-search-result {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  width: 100%;
+  min-height: 3.65rem;
+  padding: .65rem .4rem;
+  border: 0;
+  border-top: 1px solid rgba(180, 196, 220, .09);
+  border-radius: .35rem;
+  color: #e1e7f1;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learning-cosmos .cosmos-search-result:is(:hover, [aria-selected="true"]) { background: rgba(184, 202, 231, .1); }
+.cosmos-search-result-kind { flex: 0 0 auto; margin-top: .08rem; padding: .08rem .3rem; border: 1px solid rgba(190, 204, 226, .22); border-radius: .25rem; color: #b8c3d5; font-size: .64rem; line-height: 1.5; }
+.cosmos-search-result-copy { display: grid; min-width: 0; gap: .18rem; }
+.learning-cosmos .cosmos-search-result strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #e5eaf3; background: none; -webkit-text-fill-color: currentColor; font-size: .82rem; font-weight: 550; line-height: 1.45; }
+.cosmos-search-result small { overflow: hidden; color: #9daac0; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .learning-cosmos .cosmos-search { top: 3.65rem; right: .65rem; left: .65rem; width: auto; max-width: none; }
+  .cosmos-search-results { max-height: min(25rem, calc(100dvh - var(--site-header-height, 8.25rem) - 11rem)); }
+  .cosmos-search-status { font-size: .68rem; }
+  .learning-cosmos .cosmos-search-result { min-height: 3.7rem; }
+}

@@ -1,0 +1,55 @@
+/* Account and registration share the same paper, ink and controls. */
+#authModal { z-index: 500; padding: min(4vw, 20px); background: rgb(3 10 20 / 56%); backdrop-filter: blur(7px); }
+#authModal [hidden] { display: none; }
+#authModal .auth-card {
+  width: min(100%, 454px);
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(18px, 4vw, 26px);
+  color: var(--shuli-text);
+  background: var(--shuli-surface-strong);
+  border: 1px solid var(--shuli-border);
+  border-radius: 16px;
+  box-shadow: var(--shuli-shadow-floating);
+  font: 400 .9rem/1.5 var(--font-body);
+}
+#authModal :is(h2,h3,strong,summary,span,small,label,input,textarea) { color: inherit; font-family: inherit; letter-spacing: 0; }
+#authModal h2 { margin: 0 38px 6px 0; font-size: 1.35rem; font-weight: 650; }
+#authModal h3 { margin: 0; font-size: 1rem; font-weight: 630; }
+#authModal p { color: var(--shuli-text-muted); margin: 6px 0; font-size: .85rem; }
+#authModal .auth-close { top: 12px; right: 12px; width: 40px; height: 40px; color: var(--shuli-text-muted); background: none; }
+#authModal .auth-close:hover { background: var(--shuli-accent-soft); }
+#authModal .auth-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 18px 0; background: var(--shuli-surface-pressed); border-radius: 10px; }
+#authModal .auth-modes button { min-height: 38px; padding: 6px; border: 1px solid transparent; border-radius: 7px; color: var(--shuli-text-muted); background: none; font: 560 .9rem var(--font-body); }
+#authModal .auth-modes [aria-pressed="true"] { color: var(--shuli-accent); border-color: var(--shuli-border); background: var(--shuli-surface-strong); }
+#authModal label { font-size: .86rem; font-weight: 550; }
+#authModal :is(input, textarea) { width: 100%; min-width: 0; min-height: 43px; padding: 9px 12px; background: var(--shuli-canvas); border: 1px solid var(--shuli-border); border-radius: 8px; font: 400 .94rem var(--font-body); }
+#authModal input::placeholder, #authModal textarea::placeholder { color: var(--shuli-text-muted); }
+#authModal :is(input, textarea):focus { border-color: var(--shuli-focus); outline: 2px solid var(--shuli-accent-soft); }
+#authModal #loginSubmit { min-height: 44px; margin-top: 6px; }
+#authModal .button.small, #authModal #logoutAccount { min-height: 36px; padding: 7px 12px; white-space: nowrap; font-size: .84rem; }
+#authModal .account-panel, #authModal .invite-panel header, #authModal li, #authModal #issuerForm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#authModal .account-panel { margin-top: 16px; padding: 12px; border-color: var(--shuli-border); background: var(--shuli-surface-pressed); box-shadow: none; }
+#authModal .account-panel strong { display: block; font-size: .95rem; font-weight: 620; overflow-wrap: anywhere; }
+#authModal .account-panel :is(span, small) { padding: 0; margin: 4px 10px 0 0; background: none; border: 0; font-size: .8rem; color: var(--shuli-text-muted); }
+#authModal #accountLevel { display: none; }
+#authModal .invite-panel { margin-top: 18px; }
+#authModal #invitationResult { background: var(--shuli-accent-soft); padding: 12px; border-radius: 10px; margin-top: 12px; }
+#authModal #invitationCode { display: block; font: 600 clamp(.75rem,3.5vw,1rem) ui-monospace,monospace; color: var(--shuli-text); background: transparent; border: 0; min-height: 32px; padding: 0; margin: 4px 0 8px; }
+#authModal details { display: block; margin-top: 12px; padding: 0; border-top: 1px solid var(--shuli-border); }
+#authModal summary { padding-top: 12px; cursor: pointer; font-size: .9rem; font-weight: 600; }
+#authModal #accountIssuerPanel label { margin: 12px 0; }
+#authModal ul { padding: 0; margin: 8px 0 0; list-style: none; max-height: 200px; overflow: auto; }
+#authModal li { padding: 7px 2px; color: var(--shuli-text-muted); font-size: .8rem; overflow-wrap: anywhere; }
+#authModal li+li { border-top: 1px solid var(--shuli-border); }
+#authModal #authStatus { margin: 12px 0 0; min-height: 0; overflow-wrap: anywhere; }
+#authModal #authStatus:empty { display: none; }
+#authModal #authStatus[data-type="error"] { color: var(--shuli-danger); }
+#authModal #authStatus[data-type="success"] { color: var(--shuli-accent); }
+@media (max-width: 480px) {
+  #authModal input:not([readonly]) { font-size: 16px; }
+  #authModal #invitationResult .auth-actions { gap: 6px; }
+  #authModal #invitationResult .button { flex: 1; padding-inline: 6px; }
+}

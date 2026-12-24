@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <meta name="description" content="数理千知绘图工作台：无限画布、函数绘图与有出处的阅读裁片。">
+  <title>笔记工作台 · 数理千知</title>
+  <link rel="icon" href="./assets/shuli-qianzhi-logo.png" type="image/png">
+  <script src="./theme.js"></script>
+  <script src="./shuli-runtime-config.js"></script>
+  <script>window.EXCALIDRAW_ASSET_PATH = "/vendor/excalidraw/";</script>
+  <link rel="stylesheet" href="./styles/observatory-tokens.css">
+  <link rel="stylesheet" href="./styles/workbench.css">
+</head>
+<body class="workbench-body">
+  <a class="workbench-skip" href="#workbenchCanvas">跳到画布</a>
+  <main id="workbench" class="workbench" aria-label="笔记工作台">
+    <header class="workbench-header">
+      <a class="workbench-brand" href="./index.html#map" aria-label="返回学习宇宙"><span aria-hidden="true">✦</span><span>笔记工作台</span></a>
+      <label class="workbench-title"><span class="sr-only">画板标题</span><input id="workbenchTitle" value="未命名画板" maxlength="160" aria-label="画板标题"></label>
+      <div class="workbench-save"><span id="workbenchSaveStatus" role="status" aria-live="polite">正在打开画布…</span><button id="workbenchSave" type="button" title="保存 Ctrl+S">保存</button></div>
+      <nav class="workbench-actions" aria-label="工作台操作">
+        <button type="button" data-workbench-panel="boards" aria-controls="workbenchBoards" aria-expanded="false">我的画板</button>
+        <button type="button" data-workbench-panel="materials" aria-controls="workbenchMaterials" aria-expanded="false">裁片素材</button>
+        <button type="button" data-workbench-panel="math" aria-controls="workbenchMath" aria-expanded="false">函数绘图</button>
+        <button type="button" data-workbench-panel="shared" aria-controls="workbenchShared" aria-expanded="false">共建</button>
+        <label class="workbench-file-action" for="workbenchImport">导入<input id="workbenchImport" type="file" accept=".excalidraw,application/vnd.excalidraw+json,application/json" aria-label="导入 Excalidraw 画板"></label>
+        <button id="workbenchExport" type="button">导出</button>
+      </nav>
+    </header>
+    <div id="workbenchNotice" class="workbench-notice" hidden><span id="workbenchNoticeText" role="alert"></span><button id="workbenchSaveCopy" type="button" hidden>另存为新画板</button><button id="workbenchReload" type="button" hidden>重新打开</button><button id="workbenchNoticeDismiss" type="button" aria-label="关闭提示">×</button></div>
+    <section class="workbench-stage" aria-label="绘图与笔记">
+      <div id="workbenchCanvas" class="workbench-canvas" aria-label="Excalidraw 无限画布" tabindex="-1"><p class="workbench-loading">正在准备绘图工具…</p></div>
+      <aside id="workbenchBoards" class="workbench-panel" aria-labelledby="workbenchBoardsHeading" hidden>
+        <header><h1 id="workbenchBoardsHeading">我的画板</h1><button data-close-panel type="button" aria-label="关闭画板列表">×</button></header>
+        <p id="workbenchOwner" class="workbench-muted"></p>
+        <button id="workbenchNew" type="button" class="workbench-primary">新建画板</button>
+        <div id="workbenchBoardList" class="workbench-board-list"></div>
+        <p class="workbench-note">自动保存在当前浏览器，单幅最多 32 MB，当前账号合计最多 128 MB。导出文件可备份或交给同伴继续编辑。</p>
+        <a class="workbench-legacy-link" href="./magic-notebook.html">打开旧笔记<span aria-hidden="true">↗</span></a>
+      </aside>
+      <aside id="workbenchMaterials" class="workbench-panel" aria-labelledby="workbenchMaterialsHeading" hidden>
+        <header><h1 id="workbenchMaterialsHeading">裁片素材</h1><button data-close-panel type="button" aria-label="关闭素材面板">×</button></header>
+        <label class="workbench-search"><span class="sr-only">搜索本机裁片</span><input id="workbenchMaterialSearch" type="search" placeholder="搜索标题、课程或标签" aria-label="搜索本机裁片"></label>
+        <p class="workbench-note">来自此浏览器已有的裁纸刀素材库。手动插入后随画板保存，保留原文出处。</p>
+        <div id="workbenchMaterialList" class="workbench-material-list"></div>
+      </aside>
+      <aside id="workbenchMath" class="workbench-panel plot-editor" aria-labelledby="workbenchMathHeading" hidden>
+        <header><h1 id="workbenchMathHeading">函数绘图</h1><button data-close-panel type="button" aria-label="关闭函数面板">×</button></header>
+        <form id="workbenchMathForm" novalidate>
+          <div class="plot-controls">
+            <div class="plot-line"><strong>函数</strong><button id="plotAdd" type="button">＋ 函数</button></div>
+            <div class="plot-functions" id="plotFunctions">
+              <label class="workbench-field"><span>f(x)</span><input id="workbenchExpression" value="sin(x)" spellcheck="false" autocomplete="off" maxlength="240" aria-label="函数表达式"></label>
+            </div>
+            <p class="workbench-note">直接输入 x^2、2x+1、sin(x) 或粘贴常用 LaTeX 分式和幂。</p>
+            <div class="plot-line"><strong>点与直线</strong><select aria-label="作用于函数" id="plotTarget"></select></div>
+            <div class="plot-add"><button id="plotTangent" type="button">＋ 切点</button><button id="plotSecant" type="button">＋ 割线</button></div>
+            <div id="plotGuides"></div>
+            <details class="plot-domain" open><summary>坐标范围</summary>
+              <div class="workbench-bounds">
+                <label>横轴起点<input id="workbenchXMin" type="number" value="-6.28" step="any"></label>
+                <label>横轴终点<input id="workbenchXMax" type="number" value="6.28" step="any"></label>
+                <label>纵轴起点<input id="workbenchYMin" type="number" value="-2" step="any"></label>
+                <label>纵轴终点<input id="workbenchYMax" type="number" value="2" step="any"></label>
+              </div>
+            </details>
+          </div>
+          <div class="plot-stage">
+            <div id="workbenchMathPreview" class="workbench-math-preview" aria-label="函数图像预览"></div>
+            <p id="plotReadout" class="workbench-note" aria-live="polite"></p>
+          <p id="workbenchMathError" class="workbench-error" role="alert" hidden></p>
+          <div class="workbench-form-actions"><button id="workbenchMathInsert" type="submit" class="workbench-primary">插入图形</button><button id="workbenchMathNew" type="button" hidden>新建另一幅</button></div>
+          <p id="workbenchMathEditHint" class="workbench-note" hidden>正在编辑选中的函数素材。修改公式会重建曲线并保留当前位置与尺寸，可通过撤销恢复。</p>
+          </div>
+        </form>
+      </aside>
+      <aside id="workbenchShared" class="workbench-panel" aria-labelledby="workbenchSharedHeading" hidden>
+        <header><h1 id="workbenchSharedHeading">共建工程</h1><button data-close-panel type="button" aria-label="关闭共建面板">×</button></header>
+        <p id="workbenchSharedStatus" class="workbench-note" role="status"></p>
+        <div id="workbenchSharedConnected" hidden>
+          <section id="workbenchSharedCurrent" class="workbench-shared-current" hidden>
+            <h2 id="workbenchSharedTitle"></h2><p id="workbenchSharedVersion" class="workbench-muted"></p>
+            <div class="workbench-shared-actions"><button id="workbenchSharedSync" type="button" class="workbench-primary">同步修改</button><button id="workbenchSharedRead" type="button">读取工程版本</button><button id="workbenchSharedPrivate" type="button">另存为私人画板</button></div>
+            <p class="workbench-note">本机先保存，点击同步后更新工程。有版本冲突时保留本机恢复稿，读取工程版本前自动另存备份。</p>
+            <h3>工程成员</h3><ul id="workbenchSharedMembers" class="workbench-member-list"></ul>
+            <form id="workbenchInviteForm" hidden>
+              <label class="workbench-field">邀请内部成员<input id="workbenchInviteEmail" type="email" placeholder="成员邮箱" autocomplete="email" required></label>
+              <div class="workbench-invite-row"><label><span class="sr-only">邀请权限</span><select id="workbenchInviteRole" aria-label="邀请权限"><option value="viewer">仅查看</option><option value="editor">可编辑</option></select></label><button type="submit">创建邀请</button></div>
+              <p id="workbenchInviteStatus" class="workbench-note" role="status"></p>
+            </form>
+          </section>
+          <div id="workbenchSharedCreateSection"><button id="workbenchSharedCreate" type="button" class="workbench-primary">用当前画布创建工程</button><p class="workbench-note">原本机画板保留。只有你和接受邀请的成员可以打开此工程。</p></div>
+          <h2 class="workbench-panel-subtitle">我的工程</h2><div id="workbenchSharedList" class="workbench-board-list"></div>
+          <h2 class="workbench-panel-subtitle">收到的邀请</h2><div id="workbenchInvitationList" class="workbench-board-list"></div>
+          <button id="workbenchSharedRefresh" type="button">刷新工程与邀请</button>
+        </div>
+      </aside>
+    </section>
+    <footer class="workbench-footer"><span>Excalidraw · 无限画布</span><span id="workbenchSelectionStatus">空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销</span><a href="./source.html">源码与许可</a></footer>
+  </main>
+  <script type="module" src="./src/workbench/main.mjs"></script>
+</body>
+</html>
