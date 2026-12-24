@@ -1,16 +1,45 @@
-# Shuli Qianzhi · Interactive math workspace
+# Shuli Qianzhi · A mathematics study platform
 
-[Try the graph editor](https://shuliqianzhi.cn/workspace.html?create=1) · [中文介绍](../README.md) · [Architecture diagrams](architecture.md)
+[Visit the site](https://shuliqianzhi.cn/) · [Try the whiteboard](https://shuliqianzhi.cn/workspace.html?create=1) · [中文介绍](../README.md) · [Illustrated guide in Chinese](guide.md) · [System diagrams](architecture.md)
 
-While studying mathematics I kept moving between lecture notes, a sketchpad and practice problems. A screenshot rarely told me where a proof came from, and changing a parameter meant drawing the graph again. Shuli Qianzhi keeps the source location of a clipping and the construction of a graph with the objects on the board.
+I started Shuli Qianzhi to organize lecture notes and exercises that were scattered across folders and Obsidian. When I shared a screenshot with a classmate, I often had to explain where it came from and which line I was asking about. The project keeps excerpts tied to their sources, plots editable, and discussion close to the mathematics.
 
-![A parabola with a tangent and a secant](images/calculus.png)
+The interface and example lessons are in Chinese. You can try the graph editor without an account. Run the local edition for the complete sample course material, or start the full stack to try moderation and collaboration with two accounts.
 
-## Try it without an account
+## What you can do
 
-Open the [whiteboard](https://shuliqianzhi.cn/workspace.html?create=1) and click **函数绘图** (plot). Enter `x^2`. Set the x-axis to [−3, 3] and the y-axis to [−2, 6]. Use **＋ 切点** to add a tangent at x = 1. Then add a secant with **＋ 割线** from x = 1 to x = 2. Drag the second point toward the first and watch the slope approach 2. The editor keeps the function editable when exported and reopened.
+| Task | Where to start | What to try |
+| --- | --- | --- |
+| [Organize readings](guide.md#资料管理) | 资料库 · Archive | Browse by course, chapter or source. Contribute Markdown with LaTeX. Owners can import a batch of chapters for review. |
+| [Navigate subjects](guide.md#学科导航) | 学习宇宙 · Course map | Explore the Three.js map or search for `割线` (secant) to find a lesson and an exercise together. |
+| [Sketch and collaborate](guide.md#绘图笔记与共建) | 魔法笔记 · Whiteboard | Add a clipping with its source or an editable function plot. Invite readers or editors to a shared project. |
+| [Discuss problems](guide.md#研讨与悬赏) | 社区 · Community | Compare reviewed solutions, post a question and accept an answer, or vote and comment on a study topic. Bounties describe a request and have no payment system. |
+| [Annotate a passage](guide.md#阅读与批注) | 批注 · Reader | Select a phrase for a private note. Publish a separate comment to readers of that document. A numbered bubble opens the thread. |
+| [Practice and review](guide.md#练习与复盘) | 题库 · Practice | Submit an answer, check the explanation, assemble a worksheet or revisit mistakes and bookmarks from the home page. |
 
-The interface and examples are in Chinese. The public site requires an invitation for course materials and shared projects. You can run the sample lessons, six practice problems and all application services on your own computer.
+| Browse the archive | Find a related exercise |
+| --- | --- |
+| ![Course filters and a matching reading](images/archive.png) | ![Search results in the course map](images/search.png) |
+| **Edit a graph** | **Ask for an explanation** |
+| ![A tangent and a secant](images/calculus.png) | ![Solved and open questions](images/bounty.png) |
+| **Discuss a sentence** | **Check the calculation** |
+| ![An anchored comment on a passage](images/annotation.png) | ![Worked solution after submission](images/practice.png) |
+
+## Try the secant experiment
+
+1. Open the [whiteboard](https://shuliqianzhi.cn/workspace.html?create=1), choose **函数绘图** and enter `x^2`. Set the x-axis to [−3, 3] and the y-axis to [−2, 6].
+2. Use **＋ 切点** to add a tangent at x = 1. Add a secant with **＋ 割线** from x = 1 to x = 2.
+3. Move the second point to 1.5. The secant slope changes from 3 to 2.5. Halving the horizontal distance has halved the difference from the tangent slope of 2.
+4. Choose **插入图形** to place the figure on the board. Select it and reopen the plot editor to change the parameters. Export your board before switching devices.
+
+## System design
+
+![The browser application, on-device data, Node.js API, JSON files, SQLite and SSE](images/system.svg)
+
+- **Discovery.** The [catalog](../src/materials/catalog.mjs) organizes readings by course. The [search index](../learning-cosmos.js) joins results across subjects, chapters, materials and exercises.
+- **Reading.** MathJax typesets formulas. The [anchor resolver](../src/reader/reading-location.mjs) checks revisions and block fingerprints before relocating notes.
+- **Drawing.** React embeds Excalidraw. The [construction module](../src/workbench/constructions.mjs) computes secants and estimates tangent slopes. The published editor supports 2D functions. Surface plotting and dynamic plane geometry remain prototypes.
+- **Storage and collaboration.** Local boards and clippings use IndexedDB. A Node.js service uses JSON files for accounts, contributions and community activity, and SQLite for reading records, paragraph discussions and projects. SSE announces new board revisions. Stale edits keep a local recovery copy. Sharing works with versioned snapshots and does not merge simultaneous strokes.
 
 ## Run locally
 
@@ -23,15 +52,10 @@ npm ci
 npm run dev
 ```
 
-Open [the calculus lesson](http://127.0.0.1:5173/material-reader.html?id=postgrad-secant). The default mode uses a local demo identity. For the full stack, run `npm run dev:full` and sign in at [port 5174](http://127.0.0.1:5174/#login) with the temporary local owner credentials printed in your terminal. Use fictional addresses. Data stays under `~/.shuli-qianzhi-demo/`. Keep development servers on loopback.
+Open the [archive](http://127.0.0.1:5173/#materials) or jump to [the calculus lesson](http://127.0.0.1:5173/material-reader.html?id=postgrad-secant). The default mode uses a local demo identity. The repository includes three original readings and six questions.
 
-## Engineering notes
-
-- **Reading** · MathJax typesets the text. The [anchor resolver](../src/reader/reading-location.mjs) uses document revisions and block fingerprints to avoid silently reattaching notes to the wrong paragraph.
-- **Drawing** · A React integration embeds Excalidraw. A [numeric geometry layer](../src/workbench/constructions.mjs) builds tangents and secants from sampled functions. IndexedDB stores private boards.
-- **Sharing** · Node.js and SQLite coordinate project roles and revision checks. SSE signals updates. Conflicting edits keep a local recovery copy. Sync operates on versioned snapshots.
-- **Discovery** · A Three.js course map and a text search lead into the same reading and exercise flows.
+For a two-person session run `npm run dev:full`. Sign in at [port 5174](http://127.0.0.1:5174/#login) with the temporary owner credentials printed in the terminal. Create a registration invitation, then open it in a private window and register with a fictional address. Project invitations are separate. Development data lives in `~/.shuli-qianzhi-demo/`. Keep development servers on loopback.
 
 Run `npm test` for unit and service tests. Run `npx playwright install chromium` followed by `npm run test:e2e` for browser tests. See the [example walkthrough](../tests/example.spec.js).
 
-Contributions and feedback are welcome. If this is useful for your study group, consider starring the project. Code is available under [AGPL-3.0-only](../LICENSE). The legacy notebook adapts PenEcho 0.6.0. See [upstream credits](../NOTICE) and [security notes](../SECURITY.md).
+[Contributions](../CONTRIBUTING.md) and [feedback](https://github.com/Zzlian1225/shuli-qianzhi/issues) are welcome. If this helps your study group, consider starring the project. Code is available under [AGPL-3.0-only](../LICENSE). The legacy notebook adapts PenEcho 0.6.0. See [upstream credits](../NOTICE) and [security notes](../SECURITY.md).

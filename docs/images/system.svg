@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="634" viewBox="0 0 1120 634" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">数理千知系统结构</title>
+  <desc id="description">首页汇总进度。资料、学科、绘图、研讨、批注与练习通过浏览器中的目录、编辑和学习记录协作。本机保存私人数据，完整模式通过同源 API 接入 Node.js、JSON 与 SQLite，使用 SSE 接收工程版本通知。</desc>
+  <defs>
+    <style>
+      text {font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#142e3b}
+      .cap {font-size:18px;fill:#476371}
+      .major {font-size:23px;font-weight:700}
+      .detail {font-size:18px;fill:#375460}
+      .head {fill:#f8fcff;font-weight:700;font-size:25px}
+      .note {font-size:19px;fill:#cde5ed}
+      .link {fill:none;stroke:#7395a1;stroke-width:2}
+      .icon {stroke:#136e65;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .item {fill:#fff;stroke:#d1e1e5;stroke-width:1.5}
+      .rule {stroke:#c7dce3;stroke-width:1.4}
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 8 4 0 8Z" fill="#7395a1"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="634" rx="22" fill="#f3f8fa"/>
+  <rect x="24" y="22" width="1072" height="72" rx="14" fill="#112d41"/>
+  <path d="M53 61 68 44 83 61 68 77Z M53 61 68 65 83 61M68 44V77" fill="none" stroke="#75e1ce" stroke-width="2.1" stroke-linejoin="round"/>
+  <text x="100" y="67" class="head">数理千知</text>
+  <text x="240" y="66" class="note">首页汇总学习进度</text>
+  <text x="1066" y="66" text-anchor="end" class="note">继续学习　 /　 最近资料　 /　 待复盘</text>
+  <g class="link">
+    <path d="M560 94 V110 M110 126 V110 H1010 V126 M290 110 V126 M470 110 V126 M650 110 V126 M830 110 V126"/>
+    <path d="M110 242 V260 H1010 V242 M290 242 V260 M470 242 V260 M650 242 V260 M830 242 V260"/>
+    <path d="M560 260 V278" marker-end="url(#arr)"/>
+  </g>
+  <g text-anchor="middle">
+    <g transform="translate(110 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <path class="icon" d="M-15 42V18H-4L0 23H15V42ZM-14 28H14M-7 35H5"/>
+      <text y="73" class="major">资料管理</text><text y="100" class="cap">归档与投稿</text>
+    </g>
+    <g transform="translate(290 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <g class="icon"><ellipse cy="30" rx="18" ry="7" transform="rotate(-32 0 30)"/><circle cy="30" r="12"/><circle cx="13" cy="18" r="3" fill="#136e65"/></g>
+      <text y="73" class="major">学科导航</text><text y="100" class="cap">星图与检索</text>
+    </g>
+    <g transform="translate(470 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <g class="icon"><path d="M-15 42H16 M-12 44V15 M-13 36Q-6 13 0 30T15 20"/><circle cx="0" cy="30" r="2.7" fill="white"/></g>
+      <text y="73" class="major">绘图笔记</text><text y="100" class="cap">函数与共建</text>
+    </g>
+    <g transform="translate(650 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <path class="icon" d="M-15 18H15V38H-2L-10 45V38H-15ZM-8 25H8 M-8 31H2"/>
+      <text y="73" class="major">研讨悬赏</text><text y="100" class="cap">求解与采纳</text>
+    </g>
+    <g transform="translate(830 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <path class="icon" d="M-14 18H0M-14 26H-5M-14 34H-8M-14 43H13 M-3 36L-2 30 11 17 16 22 3 35Z M8 20L13 25"/>
+      <text y="73" class="major">阅读批注</text><text y="100" class="cap">选句与回复</text>
+    </g>
+    <g transform="translate(1010 126)">
+      <rect x="-86" width="172" height="116" rx="11" class="item"/>
+      <path class="icon" d="M-12 16H12V44H-12Z M-6 25H6M-6 33L-2 37 6 29"/>
+      <text y="73" class="major">题库复盘</text><text y="100" class="cap">练习与组卷</text>
+    </g>
+  </g>
+  <rect x="24" y="280" width="1072" height="118" rx="13" fill="#e1f2ef" stroke="#bddbd7"/>
+  <text x="49" y="320" class="major">浏览器</text><text x="49" y="355" class="detail">Vite 多页应用</text>
+  <path class="rule" d="M221 301V377M502 301V377M806 301V377"/>
+  <g text-anchor="middle">
+    <text class="major" x="360" y="322">课程与内容索引</text><text class="detail" x="360" y="357">Three.js · 关键词检索</text>
+    <text class="major" x="654" y="322">数学排版与画板</text><text class="detail" x="654" y="357">MathJax · React · Excalidraw</text>
+    <text class="major" x="951" y="322">练习与交流</text><text class="detail" x="951" y="357">作答记录 · 讨论 · 邀请</text>
+  </g>
+  <g class="link" marker-end="url(#arr)">
+    <path d="M73 406 V454" marker-start="url(#arr)"/>
+    <path d="M476 406 V454" marker-start="url(#arr)"/>
+    <path d="M842 454 V406"/>
+  </g>
+  <text class="detail" x="92" y="437">本机读写</text>
+  <text class="detail" x="495" y="437">同源 HTTP 请求与响应</text>
+  <text class="detail" x="861" y="437">SSE 工程版本通知</text>
+  <rect class="item" x="24" y="462" width="376" height="148" rx="13"/>
+  <rect class="item" x="416" y="462" width="680" height="148" rx="13"/>
+  <text class="major" x="49" y="501">浏览器存储</text>
+  <text class="detail" x="49" y="543">localStorage　阅读位置、草稿</text>
+  <text class="detail" x="49" y="578">IndexedDB　 私人画板、裁片</text>
+  <text class="major" x="441" y="501">Node.js 服务</text>
+  <text class="cap" x="1072" y="500" text-anchor="end">全栈模式 · 身份与权限校验</text>
+  <text class="detail" x="441" y="543">JSON</text><text class="detail" x="547" y="543">账号、邀请码、资料投稿、作答进度、问答与悬赏</text>
+  <text class="detail" x="441" y="578">SQLite</text><text class="detail" x="547" y="578">阅读记录、段落讨论、工程成员与画板版本</text>
+</svg>
