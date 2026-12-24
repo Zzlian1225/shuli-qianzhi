@@ -9,7 +9,11 @@ import { MAX_BOARD_BYTES, exportScene, normalizeScene, readWorkspaceOwner, safeS
 import { createWorkbenchStorage } from './storage.mjs';
 import { buildFunctionAsset, functionFromElement } from './math-assets.mjs';
 import { readLocalClips } from './clips.mjs';
-import { createSharedProjectsClient, createSharedSceneState, sharedSceneFingerprint, selectProjectCache, protectRemoteRead } from './shared-projects.mjs';
+import { createSharedProjectsClient, createSharedSceneState, sharedSceneFingerprint, hasLocalDraft, selectProjectCache, protectRemoteRead } from './shared-projects.mjs';
+
+import { createPaperController } from './paper.mjs';
+import { installWorkbenchAlignment } from './alignment.mjs';
+import '../../styles/workbench-paper.css';
 
 const $ = (selector) => document.querySelector(selector);
 const query = new URLSearchParams(location.search);
@@ -49,6 +53,30 @@ let refreshQueued = false;
 let memberKey = '';
 let sharedMessage = '';
 let sharedOpenTicket = 0;
+const activeTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+const paper = createPaperController({
+  host: $('#workbenchCanvas'),
+  mayEdit: () => api && !api.getAppState().viewModeEnabled && canEditCanvas(),
+  changed(layoutChanged) {
+    // Do not superimpose the native snapping grid and a paper pattern.
+    if (layoutChanged && api.getAppState().gridModeEnabled) {
+      api.updateScene({ appState: { gridModeEnabled: false }, captureUpdate: CaptureUpdateAction.NEVER });
+    }
+    dirty = true;
+    status.textContent = '正在整理更改…';
+    scheduleSave();
+  },
+});
+
+function restoreBoard(scene) {
+  const restored = restore(scene, null, null);
+  paper.load(scene.appState || {});
+  return { ...restored, appState: { ...restored.appState, theme: activeTheme(), viewBackgroundColor: 'transparent' } };
+}
+
+function liveScene() {
+  return { elements: api.getSceneElementsIncludingDeleted(), appState: paper.saved(api.getAppState()), files: api.getFiles() };
+}
 
 function notice(message, { copy = false, reload = false } = {}) {
   $('#workbenchNoticeText').textContent = message;
@@ -86,7 +114,7 @@ function setBoardUrl() {
 
 function sceneSnapshot() {
   if (blocked) throw new Error('账号已切换，请重新打开当前账号的画板。');
-  return normalizeScene(api ? { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() } : currentScene);
+  return normalizeScene(api ? liveScene() : currentScene);
 }
 
 async function saveNow() {
@@ -106,7 +134,7 @@ async function saveNow() {
     board = record;
     lastSaved = fingerprint;
     currentScene = scene;
-    dirty = sceneFingerprint({ elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() }, title.value.trim() || '未命名画板') !== lastSaved;
+    dirty = sceneFingerprint(liveScene(), title.value.trim() || '未命名画板') !== lastSaved;
     if (!blocked) status.textContent = dirty ? '正在整理更改…' : '已保存到本机';
     root.dataset.savedRevision = String(record.revision);
     updateSharedUi();
@@ -129,7 +157,8 @@ function scheduleSave() {
 
 function sceneChanged(elements, appState, files) {
   if (replacing || blocked) return;
-  currentScene = { elements, appState, files };
+  paper.controls(appState.viewModeEnabled);
+  currentScene = { elements, appState: paper.saved(appState), files };
   try {
     const fingerprint = sceneFingerprint(currentScene, title.value.trim() || '未命名画板');
     dirty = fingerprint !== lastSaved;
@@ -140,7 +169,7 @@ function sceneChanged(elements, appState, files) {
   const math = singlePlot(selected);
   $('#editMathSelection').hidden = !math || appState.viewModeEnabled || selected.some(e=>e.locked);
   const source = selected.find((element) => element.customData?.shuli?.kind === 'clip');
-  $('#workbenchSelectionStatus').textContent = math ? '双击或 Ctrl + 右键编辑数学图形' : source ? '裁片已选中 · 素材面板中可回到出处' : '空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
+  $('#workbenchSelectionStatus').textContent = math ? '双击或 Ctrl + 右键编辑数学图形 · Ctrl 拖动对齐' : source ? '裁片已选中 · Ctrl 拖动对齐 · 素材面板中可回到出处' : '按住 Ctrl 拖动对齐 · 空格平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
 }
 
 function emptyScene() {
@@ -149,7 +178,7 @@ function emptyScene() {
 
 function applyScene(record) {
   const nextScene = normalizeScene(record.scene);
-  const restored = api && restore(nextScene, null, null);
+  const restored = api && restoreBoard(nextScene);
   sharedOpenTicket += 1;
   clearTimeout(saveTimer);
   leaveShared();
@@ -185,7 +214,7 @@ async function makeNew({ scene = emptyScene(), newTitle = '未命名画板', sav
 
 function closePanel() {
   // Excalidraw scopes keyboard events to its root. Restore them after editing.
-  const returnFocus = panel === 'math';
+  const returnFocus = panel === 'math' || panel === 'paper';
   document.querySelectorAll('.workbench-panel').forEach((element) => { element.hidden = true; });
   document.querySelectorAll('[data-workbench-panel]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
   panel = '';
@@ -199,6 +228,10 @@ async function openPanel(name, picked = null) {
   $(selector).hidden = false;
   document.querySelector(`[data-workbench-panel="${name}"]`)?.setAttribute('aria-expanded', 'true');
   if (name === 'boards') await renderBoards();
+  if (name === 'paper') {
+    paper.controls(!api || api.getAppState().viewModeEnabled || readLocked);
+    $('#workbenchPaper [data-close-panel]').focus({ preventScroll: true });
+  }
   if (name === 'materials') await renderMaterials();
   if (name === 'math') { readSelectedFunction(picked); }
   if (name === 'shared') await renderSharedPanel();
@@ -454,7 +487,7 @@ function updateSharedDraft(scene = null) {
 
 function hasPendingSharedChanges() {
   if (!sharedState || !api || blocked) return false;
-  const current = { elements: api.getSceneElementsIncludingDeleted(), files: api.getFiles(), appState: {} };
+  const current = liveScene();
   return sharedSceneFingerprint(current) !== sharedState.status().baseFingerprint;
 }
 
@@ -548,7 +581,8 @@ async function renderSharedPanel() {
 async function applySharedScene(scene, { preserveViewport = false } = {}) {
   replacing = true;
   const view = api.getAppState();
-  const restored = restore(scene, null, null);
+  const restored = restoreBoard(scene);
+  if (preserveViewport) paper.scroll(view.scrollX, view.scrollY, view.zoom);
   api.resetScene(); api.addFiles(Object.values(restored.files));
   api.updateScene({ elements: restored.elements, appState: { ...restored.appState, ...(preserveViewport ? { scrollX: view.scrollX, scrollY: view.scrollY, zoom: view.zoom } : {}), selectedElementIds: {}, viewModeEnabled: readLocked || !sharedVerified || sharedState.status().role === 'viewer' }, captureUpdate: CaptureUpdateAction.NEVER });
   api.history.clear();
@@ -603,7 +637,7 @@ async function openSharedProject(id, { startupRecord = null } = {}) {
     const cached = selectProjectCache(id, await storage.load(`shared-${id}`), startupRecord);
     if (ticket !== sharedOpenTicket || !checkOwner() || dirty || saving) return;
     const recovered = cached?.sharedProject?.id === id ? { baseRevision: cached.sharedProject.revision, baseFingerprint: cached.sharedProject.baseFingerprint, scene: cached.scene } : null;
-    const localPending = recovered && sharedSceneFingerprint(cached.scene) !== recovered.baseFingerprint;
+    const localPending = recovered && hasLocalDraft(cached.scene, recovered.baseFingerprint);
     const target = createSharedSceneState(project, localPending ? recovered : null);
     applyScene({ id: `shared-${id}`, title: project.title, scene: target.snapshot().scene, revision: cached?.revision || 0, sharedProject: { id } });
     ticket = sharedOpenTicket;
@@ -840,6 +874,7 @@ async function start() {
   }
   const ready = (instance) => {
     api = instance; root.dataset.ready = 'true';
+    installWorkbenchAlignment($('#workbenchCanvas'), instance);
     const projectId = query.get('project') || loaded?.sharedProject?.id;
     if (!loaded && !query.get('project')) { dirty = true; scheduleSave(); }
     if (query.get('panel') === 'materials' || query.get('clip')) void openPanel('materials');
@@ -854,13 +889,23 @@ async function start() {
     }
     if (projectId) void openSharedProject(projectId, { startupRecord: loaded });
   };
-  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  createRoot($('#workbenchCanvas')).render(React.createElement(Excalidraw, {
-    initialData: { ...restore(currentScene, null, null), appState: { ...restore(currentScene, null, null).appState, viewModeEnabled: Boolean(loaded?.sharedProject || query.get('project')) } }, excalidrawAPI: ready, onChange: sceneChanged,
-    langCode: 'zh-CN', theme, name: board.title, autoFocus: true,
+  const canvasRoot = createRoot($('#workbenchCanvas'));
+  const initialData = restoreBoard(currentScene);
+  initialData.appState.viewModeEnabled = Boolean(loaded?.sharedProject || query.get('project'));
+  const canvasProps = {
+    initialData, excalidrawAPI: ready, onChange: sceneChanged, onScrollChange: paper.scroll,
+    langCode: 'zh-CN', autoFocus: true, objectsSnapModeEnabled: false,
     validateEmbeddable: () => false,
-    UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false } },
-  }));
+    UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false, changeViewBackgroundColor: false } },
+  };
+  function renderTheme() {
+    const theme = activeTheme();
+    $('#workbenchTheme').setAttribute('aria-label', theme === 'dark' ? '切换浅色模式' : '切换深色模式');
+    paper.controls();
+    canvasRoot.render(React.createElement(Excalidraw, { ...canvasProps, name: board.title, theme }));
+  }
+  document.addEventListener('shuli:themechange', renderTheme);
+  renderTheme();
   bindEvents();
   window.ShuliWorkbench = Object.freeze({ snapshot: sceneSnapshot, save: saveNow, currentBoard: () => ({ id: board.id, title: board.title, revision: board.revision }), selectedElements: () => api?.getSceneElements().filter((element) => api.getAppState().selectedElementIds?.[element.id]) || [] });
 }

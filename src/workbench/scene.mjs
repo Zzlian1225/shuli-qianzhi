@@ -1,3 +1,5 @@
+import { normalizePaper } from './paper.mjs';
+
 export const WORKBENCH_SCHEMA_VERSION = 1;
 export const MAX_BOARD_BYTES = 32 * 1024 * 1024;
 const ELEMENT_TYPES = new Set(['rectangle', 'diamond', 'ellipse', 'line', 'arrow', 'text', 'image', 'freedraw', 'frame', 'magicframe']);
@@ -55,6 +57,7 @@ export function normalizeScene(input = {}) {
   }
   const appState = {};
   for (const key of STATE_KEYS) if (input.appState?.[key] !== undefined) appState[key] = structuredClone(input.appState[key]);
+  if (input.appState?.shuliPaper) appState.shuliPaper = normalizePaper(input.appState.shuliPaper);
   if (appState.zoom && (!Number.isFinite(Number(appState.zoom.value)) || Number(appState.zoom.value) <= 0)) delete appState.zoom;
   return { elements, appState, files };
 }
@@ -72,5 +75,6 @@ export function sceneFingerprint(scene, title = '') {
   // Binary files are immutable by ID; pointer events must not reserialize them.
   const state = {};
   for (const key of STATE_KEYS) if (scene.appState?.[key] !== undefined) state[key] = scene.appState[key];
+  if (scene.appState?.shuliPaper) state.shuliPaper = normalizePaper(scene.appState.shuliPaper);
   return JSON.stringify({ title, elements: (scene.elements || []).map((element) => [element.id, element.version, element.versionNonce, Boolean(element.isDeleted)]), appState: state, files: liveFileIds(scene.elements, scene.files).sort() });
 }

@@ -1,6 +1,16 @@
 import { normalizeScene, readWorkspaceOwner, sceneFingerprint } from './scene.mjs';
 
-export const sharedSceneFingerprint = (scene) => sceneFingerprint({ ...scene, appState: {} });
+// Paper is board content. Theme, tools and viewport are personal.
+export function sharedSceneFingerprint(scene) {
+  const { viewBackgroundColor = '#ffffff', shuliPaper } = scene.appState || {};
+  return sceneFingerprint({ ...scene, appState: { viewBackgroundColor, shuliPaper } });
+}
+
+export function hasLocalDraft(scene, baseFingerprint) {
+  // A clean cache written by earlier versions only fingerprinted elements and files.
+  return sharedSceneFingerprint(scene) !== baseFingerprint &&
+    sceneFingerprint({ ...scene, appState: {} }) !== baseFingerprint;
+}
 const serviceError = (message, status = 0, current = null) => Object.assign(new Error(message), { status, current });
 
 export function selectProjectCache(id, ...records) {

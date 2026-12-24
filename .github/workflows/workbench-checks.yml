@@ -17,8 +17,17 @@ jobs:
           node-version: 24
       - run: npm ci --no-fund --no-audit
       - run: node --test scripts/workbench*.test.mjs
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --project=desktop-chromium tests/workbench.spec.js tests/workbench-paper.spec.js tests/workbench-alignment.spec.js --reporter=line
+      - name: Build the production workbench entry
+        run: |
+          node --input-type=module <<'JS'
+          import config from './vite.config.mjs';
+          import { build } from 'vite';
+          const input = config.build.rollupOptions.input;
+          config.build.rollupOptions.input = {workbench:input.workbench};
+          await build({...config, configFile:false});
+          JS
+          node scripts/build-source-archive.mjs
+      - run: npx playwright install chromium --only-shell
+      - run: npx playwright test --project=desktop-chromium tests/workbench.spec.js tests/workbench-paper.spec.js tests/workbench-alignment.spec.js --reporter=list
         env:
           SHULI_TEST_DIST: '1'
