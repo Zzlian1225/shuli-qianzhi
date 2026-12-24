@@ -1,3 +1,4 @@
+import { createSpatialEditor } from './spatial-editor.mjs';
 import { createPlotEditor } from './plot-editor.mjs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -16,6 +17,7 @@ const root = $('#workbench');
 const title = $('#workbenchTitle');
 const status = $('#workbenchSaveStatus');
 const plotEditor = createPlotEditor();
+const spatialEditor = createSpatialEditor({ commit:commitSpatial, backToFunction:()=>plotEditor.update() });
 const readSession = () => { try { return JSON.parse(localStorage.getItem('mathStudySession') || 'null'); } catch { return null; } };
 const owner = readWorkspaceOwner(readSession());
 let storage;
@@ -73,6 +75,7 @@ function setBoardUrl() {
   const url = new URL(location.href);
   url.searchParams.set('board', board.id);
   url.searchParams.delete('create');
+  url.searchParams.delete('tool');
   if (sharedState) url.searchParams.set('project', sharedState.status().id);
   else if (board.sharedProject?.id) url.searchParams.set('project', board.sharedProject.id);
   else url.searchParams.delete('project');
@@ -132,9 +135,9 @@ function sceneChanged(elements, appState, files) {
   if (dirty) { status.textContent = '正在整理更改…'; scheduleSave(); }
   updateSharedUi();
   const selected = elements.filter((element) => !element.isDeleted && appState.selectedElementIds?.[element.id]);
-  const math = selected.find((element) => element.customData?.shuli?.kind === 'function-2d');
+  const math = selected.find((element) => ['function-2d','surface','geometry'].includes(element.customData?.shuli?.kind));
   const source = selected.find((element) => element.customData?.shuli?.kind === 'clip');
-  $('#workbenchSelectionStatus').textContent = math ? '函数素材已选中 · 点击“函数绘图”继续编辑' : source ? '裁片已选中 · 素材面板中可回到出处' : '空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
+  $('#workbenchSelectionStatus').textContent = math ? '数学图形已选中 · 点击“函数绘图”继续编辑' : source ? '裁片已选中 · 素材面板中可回到出处' : '空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
 }
 
 function emptyScene() {
@@ -178,9 +181,12 @@ async function makeNew({ scene = emptyScene(), newTitle = '未命名画板', sav
 }
 
 function closePanel() {
+  // Excalidraw scopes keyboard events to its root. Restore them after editing.
+  const returnFocus = panel === 'math';
   document.querySelectorAll('.workbench-panel').forEach((element) => { element.hidden = true; });
   document.querySelectorAll('[data-workbench-panel]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
   panel = '';
+  if (returnFocus) $('#workbenchCanvas .excalidraw[tabindex]')?.focus({ preventScroll: true });
 }
 
 async function openPanel(name) {
@@ -294,15 +300,62 @@ async function renderMaterials() {
   });
 }
 
+// Leave existing figures and handwritten work visible when comparing variants.
+function diagramPlacement(width, height) {
+  const origin = canvasCenter(width, height);
+  const margin = 24;
+  const edges = [];
+  for (const e of api.getSceneElements()) {
+    const halfWidth = (Math.abs(Math.cos(e.angle) * e.width) + Math.abs(Math.sin(e.angle) * e.height)) / 2;
+    const halfHeight = (Math.abs(Math.sin(e.angle) * e.width) + Math.abs(Math.cos(e.angle) * e.height)) / 2;
+    const cx = e.x + e.width / 2, cy = e.y + e.height / 2;
+    if (cy + halfHeight + margin > origin.y && cy - halfHeight - margin < origin.y + height) {
+      edges.push([cx - halfWidth, cx + halfWidth]);
+    }
+  }
+  for (const [left, right] of edges.sort((a, b) => a[0] - b[0])) {
+    if (left >= origin.x + width + margin) break;
+    origin.x = Math.max(origin.x, right + margin);
+  }
+  return origin;
+}
+
+function commitSpatial(source, target, dataURL) {
+  if (!canEditCanvas()) return;
+  const original = target && api.getSceneElements().find(e=>e.id===target.id);
+  if (target && (!original || original.fileId!==target.fileId || original.version!==target.version || original.customData?.shuli?.kind!==source.kind)) {
+    return { conflict: true };
+  }
+  const fileId = uid('spatial');
+  const customData = { ...original?.customData, shuli: { kind:source.kind, source } };
+  const patch = { fileId, customData, status:'saved' };
+  const elements = original ? [newElementWith(original, patch)] : convertToExcalidrawElements([{
+    type:'image', id:uid('diagram'), ...diagramPlacement(640,400), width:640,height:400,scale:[1,1],...patch,
+  }], { regenerateIds:false });
+  const [next] = elements;
+  if (!next) throw new Error('未能创建图形，请重试。');
+  api.addFiles([{ id:fileId, mimeType:'image/png', dataURL, created:Date.now() }]);
+  if (original) {
+    // Keep the identity, layer order, rotation and on-canvas size, even for duplicates.
+    api.updateScene({ elements:api.getSceneElementsIncludingDeleted().map(e=>e.id===original.id ? next : e),
+      appState:{ selectedElementIds:{[next.id]:true} }, captureUpdate:CaptureUpdateAction.IMMEDIATELY });
+  } else insertElements(elements);
+  dirty=true;
+  closePanel();
+  void saveNow();
+}
+
 function readSelectedFunction() {
   const selectedIds = api.getAppState().selectedElementIds || {};
-  const selected = api.getSceneElements().find((element) => selectedIds[element.id] && functionFromElement(element));
+  const selection = api.getSceneElements().filter(e=>selectedIds[e.id]);
+  const selected = selection.find(e=>functionFromElement(e));
   const source = functionFromElement(selected);
   editingFunctionId = source?.id || null;
   plotEditor.load(source);
   $('#workbenchMathInsert').textContent = source ? '更新图形' : '插入图形';
   $('#workbenchMathNew').hidden = !source;
   $('#workbenchMathEditHint').hidden = !source;
+  spatialEditor.open(selection.length===1 ? selection[0] : null);
 }
 
 async function insertFunction(event) {
@@ -723,9 +776,12 @@ async function start() {
   }
   const ready = (instance) => {
     api = instance; root.dataset.ready = 'true';
+    const projectId = query.get('project') || loaded?.sharedProject?.id;
     if (!loaded && !query.get('project')) { dirty = true; scheduleSave(); }
     if (query.get('panel') === 'materials' || query.get('clip')) void openPanel('materials');
-    const projectId = query.get('project') || loaded?.sharedProject?.id;
+    else if (!projectId && !loaded?.sharedProject && ['surface','geometry'].includes(query.get('tool'))) {
+      requestAnimationFrame(()=>{ if (!blocked) { void openPanel('math'); spatialEditor.select(query.get('tool')); } });
+    }
     if (projectId) void openSharedProject(projectId, { startupRecord: loaded });
   };
   const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';

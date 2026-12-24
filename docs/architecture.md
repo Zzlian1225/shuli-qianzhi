@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 页面与导航 | 首页、资料库、星图、题库、社区按路由切换。阅读器、投稿页和画板有独立入口。 | [路由](../navigation.js) · [页面组装](../app.js) · [构建配置](../vite.config.mjs) |
 | 资料与学科 | 聚合课程和资料信息，按章节筛选，为检索结果保留类型及标识。 | [档案馆](../materials-harbor.js) · [资料目录](../src/materials/catalog.mjs) · [检索](../learning-cosmos.js) |
-| 阅读与笔记 | 排版数学公式、映射选区、保存出处、在画板中重建可编辑的函数图。 | [阅读器](../src/reader/) · [工作台](../src/workbench/) |
+| 阅读与笔记 | 排版数学公式、映射选区、保存出处、在画板中重建函数、曲面和几何图形。 | [阅读器](../src/reader/) · [工作台](../src/workbench/) |
 | 练习与研讨 | 管理作答、解法审核、悬赏采纳、话题投票和评论。 | [题库与解法](../app.js) · [悬赏](../bounty.js) · [话题](../community-reviews.js) |
 | 服务与持久化 | 校验账号与资源权限，存储阅读记录、讨论和工程版本，向工程成员发送新版本通知。 | [Node.js 应用](../backend/lib/app.js) · [文件存储](../backend/lib/json-store.js) · [共建服务](../backend/lib/workbench-projects.js) |
 
@@ -54,15 +54,23 @@ flowchart TD
 
 [原文定位](../src/reader/reading-location.mjs)同时记录版本、段落标识、文本指纹和偏移。版本一致时匹配原段落。资料修订后，原版与新版中的匹配都必须唯一，才可以重新定位。有多个候选时返回歧义状态，避免把笔记挂到另一处相同的句子上。可用[定位测试](../scripts/reading-location.test.mjs)和[段落讨论测试](../backend/test/reader-discussions.test.js)检查这些边界。
 
-## 03　裁片和函数图保存了什么
+## 03　裁片和数学图形保存了什么
 
 | 放入画板的内容 | 保留的数据 | 重新打开后 |
 | --- | --- | --- |
 | [阅读裁片](../src/workbench/clips.mjs) | 图像、素材标识、来源资料和位置 | 保留原始排版，可以从素材列表回到出处。 |
 | [函数图](../src/workbench/math-assets.mjs) | 表达式、坐标范围、曲线标识、切点和割线参数 | 选中图形，重新打开编辑器，改变参数再更新。 |
+| [三维曲面](../src/workbench/spatial-math.mjs) | 表达式、采样范围、旋转角、缩放和截面 | 可移动截面，重新采样并调整视角。 |
+| [平面几何](../src/workbench/spatial-editor.mjs) | 顶点、辅助构造开关、视野中心和半径 | 拖动任一顶点重新计算中线、高、外接圆和读数。 |
 | [私人画板](../src/workbench/storage.mjs) | 场景、文件和所属账号信息 | 在当前浏览器的 IndexedDB 恢复，也可导出后导入。 |
 
 [表达式解析器](../src/magic-notebook/tools/function-sampler.mjs)把输入转成可以采样的函数。[构造模块](../src/workbench/constructions.mjs)用有限差分估计切线斜率，遇到非有限值或不稳定的估计会提示调整点位。割线两端横坐标相同时无法计算差商。数值图形用于探索，导数是否存在仍要根据定义判断。
+
+**曲面和几何图怎样进入画板？** [渲染器](../src/workbench/spatial-canvas.mjs)把 48 × 48 网格或等比例几何构造投影成 1440 × 900 的 PNG。图像负责显示，Excalidraw 元素的 `customData.shuli.source` 保存带版本的参数。导入后校验字段，再从参数重建编辑器。只复制 PNG 会丢失编辑能力，跨设备请使用完整的 `.excalidraw` 文件。
+
+**重开时如何避免覆盖？** 编辑器记录原元素的标识、版本和附件标识。确认更新时再次比较，若远端已经修改原图，允许将当前草稿另存为新图。画板在内存中保留撤销所需的附件，[序列化](../src/workbench/scene.mjs)时过滤已失去引用的曲面和几何快照。
+
+[数值测试](../scripts/workbench-spatial.test.mjs)覆盖截线、退化三角形和采样异常。[绘图交互测试](../tests/workbench-spatial.spec.js)验证触控、快捷键、导出重开和小屏布局。
 
 [工作台浏览器测试](../tests/workbench.spec.js)检查鼠标拖动、撤销、裁片来源、画板归属和函数图重开。
 

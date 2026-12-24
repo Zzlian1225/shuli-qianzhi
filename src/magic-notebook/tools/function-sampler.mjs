@@ -38,7 +38,7 @@ function tokenize(source) {
   return tokens;
 }
 
-export function compileMathExpression(source) {
+function compile(source, twoVariables) {
   const tokens = tokenize(source);
   let cursor = 0;
   const current = () => tokens[cursor];
@@ -53,14 +53,15 @@ export function compileMathExpression(source) {
     if (current().type === "identifier") {
       const identifier = consume("identifier").value;
       if (identifier === "x") return (x) => x;
+      if (twoVariables && identifier === "y") return (x, y) => y;
       if (identifier === "pi") return () => Math.PI;
       if (identifier === "e") return () => Math.E;
-      const operation = FUNCTIONS[identifier];
+      const operation = Object.hasOwn(FUNCTIONS, identifier) && FUNCTIONS[identifier];
       if (!operation) throw new SyntaxError(`unapproved identifier in function expression: ${identifier}`);
       consume("(");
       const argument = additive();
       consume(")");
-      return (x) => operation(argument(x));
+      return (x, y) => operation(argument(x, y));
     }
     throw new SyntaxError("expected a number, x, approved function, or parentheses in expression");
   }
@@ -70,12 +71,12 @@ export function compileMathExpression(source) {
     if (current().type !== "^") return left;
     consume("^");
     const right = unary();
-    return (x) => left(x) ** right(x);
+    return (x, y) => left(x, y) ** right(x, y);
   }
 
   function unary() {
-    if (current().type === "+") { consume("+"); const value = unary(); return (x) => value(x); }
-    if (current().type === "-") { consume("-"); const value = unary(); return (x) => -value(x); }
+    if (current().type === "+") { consume("+"); const value = unary(); return (x, y) => value(x, y); }
+    if (current().type === "-") { consume("-"); const value = unary(); return (x, y) => -value(x, y); }
     return power();
   }
 
@@ -85,7 +86,7 @@ export function compileMathExpression(source) {
       const operator = tokens[cursor++].type;
       const right = unary();
       const left = value;
-      value = operator === "*" ? (x) => left(x) * right(x) : (x) => left(x) / right(x);
+      value = operator === "*" ? (x, y) => left(x, y) * right(x, y) : (x, y) => left(x, y) / right(x, y);
     }
     return value;
   }
@@ -96,14 +97,22 @@ export function compileMathExpression(source) {
       const operator = tokens[cursor++].type;
       const right = multiplicative();
       const left = value;
-      value = operator === "+" ? (x) => left(x) + right(x) : (x) => left(x) - right(x);
+      value = operator === "+" ? (x, y) => left(x, y) + right(x, y) : (x, y) => left(x, y) - right(x, y);
     }
     return value;
   }
 
   const evaluate = additive();
   if (current().type !== "eof") throw new SyntaxError("unexpected syntax after function expression");
-  return Object.freeze((x) => evaluate(Number(x)));
+  return Object.freeze(twoVariables ? (x, y) => evaluate(Number(x), Number(y)) : (x) => evaluate(Number(x)));
+}
+
+export function compileMathExpression(source) {
+  return compile(source, false);
+}
+
+export function compileSurfaceExpression(source) {
+  return compile(source, true);
 }
 
 function increasingPair(value, label) {

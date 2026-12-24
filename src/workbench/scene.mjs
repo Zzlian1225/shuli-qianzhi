@@ -19,6 +19,15 @@ export function safeSourceHref(value) {
   } catch { return ''; }
 }
 
+// Keep prior PNGs in Excalidraw's memory for undo, but never serialize stale
+// spatial renders into backups or a collaborative revision.
+function liveFileIds(elements, files) {
+  const ids = Object.keys(files || {});
+  if (!ids.some(id => id.startsWith('spatial-'))) return ids;
+  const used = new Set(elements?.filter(e => e.type === 'image' && !e.isDeleted).map(e => e.fileId));
+  return ids.filter(id => !id.startsWith('spatial-') || used.has(id));
+}
+
 export function normalizeScene(input = {}) {
   if (!input || typeof input !== 'object' || !Array.isArray(input.elements)) throw new TypeError('文件不是有效的画板。');
   if (input.type && input.type !== 'excalidraw') throw new TypeError('请选择 .excalidraw 画板文件。');
@@ -35,7 +44,9 @@ export function normalizeScene(input = {}) {
     if (element.link && !safeSourceHref(element.link)) element.link = null;
   }
   const files = {};
+  const required = new Set(liveFileIds(elements, input.files));
   for (const [id, file] of Object.entries(input.files || {})) {
+    if (!required.has(id)) continue;
     if (!file || !/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);(?:base64,|charset=utf-8,)/i.test(file.dataURL || '')) throw new TypeError('图片必须包含可保存的完整内容。');
     files[id] = { id, mimeType: String(file.mimeType || 'image/png'), dataURL: String(file.dataURL), created: Number(file.created) || Date.now(), lastRetrieved: Number(file.lastRetrieved) || Date.now() };
   }
@@ -61,5 +72,5 @@ export function sceneFingerprint(scene, title = '') {
   // Binary files are immutable by ID; pointer events must not reserialize them.
   const state = {};
   for (const key of STATE_KEYS) if (scene.appState?.[key] !== undefined) state[key] = scene.appState[key];
-  return JSON.stringify({ title, elements: (scene.elements || []).map((element) => [element.id, element.version, element.versionNonce, Boolean(element.isDeleted)]), appState: state, files: Object.keys(scene.files || {}).sort() });
+  return JSON.stringify({ title, elements: (scene.elements || []).map((element) => [element.id, element.version, element.versionNonce, Boolean(element.isDeleted)]), appState: state, files: liveFileIds(scene.elements, scene.files).sort() });
 }

@@ -12,7 +12,7 @@ The interface and example lessons are in Chinese. You can try the graph editor w
 | --- | --- | --- |
 | [Organize readings](guide.md#资料管理) | 资料库 · Archive | Browse by course, chapter or source. Contribute Markdown with LaTeX. Owners can import a batch of chapters for review. |
 | [Navigate subjects](guide.md#学科导航) | 学习宇宙 · Course map | Explore the Three.js map or search for `割线` (secant) to find a lesson and an exercise together. |
-| [Sketch and collaborate](guide.md#绘图笔记与共建) | 魔法笔记 · Whiteboard | Add a clipping with its source or an editable function plot. Invite readers or editors to a shared project. |
+| [Sketch and collaborate](guide.md#绘图笔记与共建) | 魔法笔记 · Whiteboard | Add a clipping with its source or an editable function, surface or triangle. Invite readers or editors to a shared project. |
 | [Discuss problems](guide.md#研讨与悬赏) | 社区 · Community | Compare reviewed solutions, post a question and accept an answer, or vote and comment on a study topic. Bounties describe a request and have no payment system. |
 | [Annotate a passage](guide.md#阅读与批注) | 批注 · Reader | Select a phrase for a private note. Publish a separate comment to readers of that document. A numbered bubble opens the thread. |
 | [Practice and review](guide.md#练习与复盘) | 题库 · Practice | Submit an answer, check the explanation, assemble a worksheet or revisit mistakes and bookmarks from the home page. |
@@ -32,13 +32,22 @@ The interface and example lessons are in Chinese. You can try the graph editor w
 3. Move the second point to 1.5. The secant slope changes from 3 to 2.5. Halving the horizontal distance has halved the difference from the tangent slope of 2.
 4. Choose **插入图形** to place the figure on the board. Select it and reopen the plot editor to change the parameters. Export your board before switching devices.
 
+### Two more experiments
+
+| Slice a saddle surface | Explore triangle centers |
+| --- | --- |
+| ![Saddle surface with a movable cross-section](images/surface.png) | ![Triangle with medians, altitudes and circumcircle](images/geometry.png) |
+| Under **三维曲面**, enter `x^2-y^2`. Move the cutting plane from x = 0 to x = 1. The peak of the section rises by one unit. Each axis is scaled independently. | Under **平面几何**, enable all three constructions. Move C until the centroid, orthocenter and circumcenter meet. Both axes use the same scale. |
+
+Drag to rotate a surface. Pinch or use Ctrl and the mouse wheel to zoom. Export the full `.excalidraw` file to edit the figure on another device.
+
 ## System design
 
 ![The browser application, on-device data, Node.js API, JSON files, SQLite and SSE](images/system.svg)
 
 - **Discovery.** The [catalog](../src/materials/catalog.mjs) organizes readings by course. The [search index](../learning-cosmos.js) joins results across subjects, chapters, materials and exercises.
 - **Reading.** MathJax typesets formulas. The [anchor resolver](../src/reader/reading-location.mjs) checks revisions and block fingerprints before relocating notes.
-- **Drawing.** React embeds Excalidraw. The [construction module](../src/workbench/constructions.mjs) computes secants and estimates tangent slopes. The published editor supports 2D functions. Surface plotting and dynamic plane geometry remain prototypes.
+- **Drawing.** React embeds Excalidraw. The [construction module](../src/workbench/constructions.mjs) computes secants and estimates tangent slopes. The [surface and geometry module](../src/workbench/spatial-math.mjs) samples explicit height functions and recomputes triangle centers as vertices move. Each figure travels with its source parameters in the board file.
 - **Storage and collaboration.** Local boards and clippings use IndexedDB. A Node.js service uses JSON files for accounts, contributions and community activity, and SQLite for reading records, paragraph discussions and projects. SSE announces new board revisions. Stale edits keep a local recovery copy. Sharing works with versioned snapshots and does not merge simultaneous strokes.
 
 ## Run locally

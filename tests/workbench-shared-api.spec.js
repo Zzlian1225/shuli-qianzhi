@@ -255,3 +255,46 @@ test('real shared workbench preserves an editor conflict through reload and bloc
     expect(await expressions(bob)).toEqual(['sin(x)']);
   });
 });
+
+test('spatial render and editable source survive server revision, second account edit and SSE refresh', async ({browser}, info) => {
+  test.skip(info.project.name!=='desktop-chromium','One pair of accounts');
+  test.setTimeout(90000);
+  await withWorkbenchService(browser, async ({api,open,sessions})=>{
+    const creation=await api(PROJECTS,{method:'POST',token:sessions.alice.token,body:{title:'空间图形',scene:{elements:[],files:{}}}});
+    const id=creation.body.project.id;
+    const invite=await api(PROJECTS+'/'+id+'/invitations',{method:'POST',token:sessions.alice.token,body:{email:'bob@example.test',role:'editor'}});
+    expect((await api('/api/workbench/invitations/'+invite.body.invitation.id+'/accept',{method:'POST',token:sessions.bob.token})).status).toBe(200);
+    const a=await open('alice','/workspace.html?project='+id);
+    const b=await open('bob','/workspace.html?project='+id);
+    const probe=p=>p.evaluate(()=>Object.values(window.ShuliWorkbench.snapshot().elements).filter(e=>!e.isDeleted).map(e=>e.customData?.shuli?.source?.slice));
+    await a.click('[data-workbench-panel=math]');
+    await a.click('[data-math-kind=surface]');
+    await a.fill('#sliceValue','0.6');
+    await a.click('#spatialSubmit');
+    await expect(a.locator('#workbenchMath')).toBeHidden();
+    expect((await syncProject(a)).project.revision).toBe(2);
+    await expect.poll(()=>probe(b)).toEqual([0.6]);
+    await a.click('[data-workbench-panel=math]');
+    await expect(a.locator('#spatialSubmit')).toHaveText('更新图形');
+    await a.fill('#sliceValue','1.5');
+    const rect=await b.locator('#workbenchCanvas').boundingBox();
+    await b.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+    await b.click('[data-workbench-panel=math]');
+    await expect(b.locator('#spatialSubmit')).toHaveText('更新图形');
+    await expect(b.locator('#sliceValue')).toHaveValue('0.6');
+    await b.fill('#sliceValue','-1.25');
+    await b.click('#spatialSubmit');
+    await expect(b.locator('#workbenchMath')).toBeHidden();
+    expect((await syncProject(b)).project.revision).toBe(3);
+    await expect.poll(()=>probe(a)).toEqual([-1.25]);
+    const saved=(await api(PROJECTS+'/'+id,{token:sessions.bob.token})).body.project;
+    expect(Object.keys(saved.scene.files)).toHaveLength(1);
+    expect(Object.values(saved.scene.files)[0].mimeType).toBe('image/png');
+    await a.click('#spatialSubmit');
+    await expect(a.locator('#spatialSubmit')).toHaveText('另存为新图');
+    await expect(a.locator('#sliceValue')).toHaveValue('1.5');
+    await a.click('#spatialSubmit');
+    expect((await syncProject(a)).project.revision).toBe(4);
+    await expect.poll(()=>probe(b)).toEqual([-1.25,1.5]);
+  });
+});

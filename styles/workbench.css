@@ -143,3 +143,74 @@
 @media (max-width: 355px) {
   .workbench-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+
+/* The plotting tools share a window and retain separate editing sessions. */
+.math-types, .vertex-options, .spatial-presets, .spatial-footer, .spatial-zoom, .spatial-caption, .spatial-check {
+  display: flex; align-items: center; gap: 8px;
+}
+.math-types { padding: 3px; gap: 3px; border: 1px solid var(--shuli-border); background: var(--shuli-canvas); border-radius: 10px; }
+.workbench .plot-editor :is(.math-types, .spatial-presets, .vertex-options) button { flex: 1; font-size: 13px; padding-inline: 10px; }
+.workbench .plot-editor .math-types button { padding: 6px 16px; background: transparent; border-color: transparent; color: var(--shuli-text-muted); }
+.workbench .plot-editor button[aria-pressed="true"] { background: var(--shuli-accent-soft); border-color: var(--shuli-accent); color: var(--shuli-accent); font-weight: 600; }
+.workbench .plot-editor .math-types button[aria-pressed="true"] { background: var(--shuli-surface-strong); border-color: var(--shuli-border); box-shadow: 0 1px 4px #142d3720; }
+.spatial-form { display:grid; grid-template-columns:minmax(248px,30%) minmax(0,1fr); gap:18px 24px; grid-template-rows: auto 1fr auto; font-size:13px; }
+.spatial-primary { grid-area:1/1; }
+.spatial-details { grid-area:2/1; border-top:1px solid var(--shuli-border); padding-top:12px; }
+.spatial-form > *, .spatial-form label, .spatial-form input { min-width:0; }
+.spatial-form .workbench-field { font-size:13px; font-weight:550; }
+.spatial-form .workbench-field input { font-size:15px; font-weight:400; }
+.spatial-form .workbench-bounds { margin:10px 0 0; }
+.spatial-form input[type=range],.spatial-form input[type=checkbox] { accent-color:var(--shuli-accent); cursor:pointer; }
+.spatial-form input[type=range] { width:100%; margin:0; }
+.spatial-form input[type=checkbox] { width:16px; height:16px; min-height:16px; margin:0; }
+.spatial-form .spatial-check { min-height:36px; cursor:pointer; }
+.spatial-form details { margin:10px 0; border-top:1px solid var(--shuli-border); }
+.spatial-form summary { font-weight:600; padding:13px 0; cursor:pointer; }
+.spatial-presets { margin-top:10px; gap:6px; }
+.spatial-zoom { margin:10px 0; white-space:nowrap; }
+.spatial-zoom output { min-width:43px; text-align:right; font-variant-numeric:tabular-nums; }
+.spatial-stage { grid-area:1/2/3/3; align-self:start; }
+.spatial-frame { border-radius:10px; overflow:hidden; border:1px solid var(--shuli-border); }
+#spatialPlot { display:block; width:100%; aspect-ratio:1.6; min-height:240px; max-height:min(46vh,425px); user-select:none; touch-action:none; cursor:grab; }
+#spatialPlot:active { cursor:grabbing; }
+#spatialPlot:focus-visible { outline:2px solid var(--shuli-focus); outline-offset:-3px; }
+#spatialPlot[data-stale] { opacity:.58; }
+.spatial-caption { margin:7px 0 0; justify-content:space-between; flex-wrap:wrap; color:var(--shuli-text-muted); font-size:12px; }
+.slice-control { display:grid; grid-template-columns:auto minmax(40px,1fr) 86px; align-items:center; margin-top:12px; gap:14px; }
+.slice-control label { color:var(--shuli-warning); font-weight:600; }
+.slice-control input[type=number] { background:var(--shuli-canvas); color:var(--shuli-text); min-height:34px; border:1px solid var(--shuli-border); border-radius:6px; padding:6px; }
+.spatial-reading { display:flex; gap:8px 24px; flex-wrap:wrap; margin-top:12px; }
+.spatial-reading div { display:grid; gap:3px; min-width:65px; overflow-wrap:anywhere; }
+.spatial-reading span { color:var(--shuli-text-muted); font-size:12px; }
+.spatial-reading strong { font-size:14px; font-variant-numeric:tabular-nums; font-weight:600; }
+.spatial-footer { grid-column:1/-1; border-top:1px solid var(--shuli-border); padding-top:12px; }
+.spatial-spacer { flex:1; }
+.spatial-form button { font-size:13px; }
+@media (max-width: 780px) {
+  .spatial-form { display:flex; flex-direction:column; gap:12px; }
+  .spatial-stage { width:100%; }
+  .spatial-footer { position:sticky; bottom:-12px; background:var(--shuli-surface-strong); padding-block:8px; gap:5px; }
+  .spatial-details { padding-top:6px; }
+  .spatial-check { padding-block:8px; }
+  .spatial-details details { margin:2px 0; }
+  .spatial-zoom, .spatial-form summary { display:flex; align-items:center; }
+  .spatial-form summary { display:list-item; }
+  .spatial-reading { gap:8px 16px; }
+  .spatial-caption { font-size:11px; gap:3px; }
+  .workbench .spatial-footer button { padding-inline:8px; font-size:12px; }
+  .workbench .spatial-form input[type=checkbox] { min-height:16px; }
+  .workbench .plot-editor .math-types button { padding-inline:9px; }
+}
+@media (max-width: 510px) {
+  .plot-editor > header { flex-wrap:wrap; gap:4px; margin-bottom:10px; padding-bottom:6px; }
+  .math-types { width:100%; order:3; }
+  .workbench .plot-editor > header > button { min-height:32px; }
+  .workbench .plot-editor .math-types button { font-size:12px; min-height:38px; padding:6px 2px; }
+  .workbench .spatial-footer button { padding-inline:6px; }
+  .spatial-presets button { min-height:36px; }
+  .spatial-footer .spatial-spacer { display:none; }
+  .spatial-footer button { flex:auto; }
+  .spatial-reading strong { font-size:13px; }
+  .spatial-reading { gap:6px 10px; }
+  .spatial-reading div { min-width:46px; }
+}
