@@ -23,7 +23,7 @@
       <nav class="workbench-actions" aria-label="工作台操作">
         <button type="button" data-workbench-panel="boards" aria-controls="workbenchBoards" aria-expanded="false">我的画板</button>
         <button type="button" data-workbench-panel="materials" aria-controls="workbenchMaterials" aria-expanded="false">裁片素材</button>
-        <button type="button" title="二维函数、三维曲面与平面几何" data-workbench-panel="math" aria-controls="workbenchMath" aria-expanded="false">函数绘图</button>
+        <button type="button" title="绘图和编辑 · 按住 Ctrl 右击画板上的数学图形" data-workbench-panel="math" aria-controls="workbenchMath" aria-expanded="false">函数绘图</button>
         <button type="button" data-workbench-panel="shared" aria-controls="workbenchShared" aria-expanded="false">共建</button>
         <label class="workbench-file-action" for="workbenchImport">导入<input id="workbenchImport" type="file" accept=".excalidraw,application/vnd.excalidraw+json,application/json" aria-label="导入 Excalidraw 画板"></label>
         <button id="workbenchExport" type="button">导出</button>
@@ -50,6 +50,7 @@
         <header><h1 id="workbenchMathHeading">数学绘图</h1>
           <div class="math-types" role="group" aria-label="绘图工具">
             <button type="button" data-math-kind="function" aria-pressed="true">二维函数</button>
+            <button type="button" data-math-kind="polar" aria-pressed="false">极坐标</button>
             <button type="button" data-math-kind="surface" aria-pressed="false">三维曲面</button>
             <button type="button" data-math-kind="geometry" aria-pressed="false">平面几何</button>
           </div>
@@ -83,14 +84,41 @@
         </form>
         <form id="spatialForm" class="spatial-form" hidden novalidate>
           <div class="spatial-primary">
+            <div class="geo-modes" id="geoModes" role="group" aria-label="几何模式" hidden>
+              <button type="button" data-geometry-mode="construction">自由作图</button>
+              <button type="button" data-geometry-mode="geometry">三角形研究</button>
+            </div>
+            <section data-spatial="construction" hidden>
+              <div id="geoTools" role="group" aria-label="几何工具"></div>
+              <label id="geoSidesRow" hidden>边数 <input id="geoSides" type="number" min="3" max="24" value="6"></label>
+              <div class="geo-instruction"><span id="geoInstruction" role="status"></span>
+                <button id="geoClose" type="button" hidden>闭合</button>
+                <button id="geoCancel" type="button" hidden>取消</button>
+              </div>
+            </section>
+            <section data-spatial="polar" hidden>
+              <label class="workbench-field">极坐标方程
+                <input id="polarExpr" data-key="expression" autocomplete="off" maxlength="240" spellcheck="false">
+              </label>
+              <div class="spatial-presets">
+                <button type="button" data-example="r = 3cos(4θ)">玫瑰线</button>
+                <button type="button" data-example="r = 1.5(1 + cos(θ))">心形线</button>
+                <button type="button" data-example="r = θ/4" data-turns="4">螺线</button>
+              </div>
+              <p class="workbench-note">角度变量可用 θ、theta 或 t。负半径沿反向绘制。</p>
+            </section>
+
             <section data-spatial="surface">
-              <label class="workbench-field">曲面表达式
+              <label class="workbench-field">曲面表达式或三元方程
                 <input id="surfaceExpr" data-key="expression" spellcheck="false" autocomplete="off" maxlength="240" aria-label="曲面表达式">
               </label>
               <div class="spatial-presets" role="group" aria-label="曲面示例">
                 <button type="button" data-example="x^2 - y^2">马鞍面</button>
                 <button type="button" data-example="x^2 + y^2">抛物面</button>
                 <button type="button" data-example="sin(x) * cos(y)">波纹面</button>
+                <button type="button" data-example="x^2+y^2+z^2=2.25">球面</button>
+                <button type="button" data-example="x^2+y^2=z^2">双锥面</button>
+                <button type="button" data-example="(x^2+y^2+z^2+1)^2=5(x^2+y^2)">圆环面</button>
               </div>
             </section>
             <section data-spatial="geometry" hidden>
@@ -121,11 +149,41 @@
             <p id="spatialError" class="workbench-error" role="alert" hidden></p>
           </section>
           <div class="spatial-details">
+            <section data-spatial="construction" hidden>
+              <div class="geo-row">
+                <select id="geoList" aria-label="几何对象"></select>
+                <button type="button" id="geoRemove" title="删除选中对象与依赖它的构造">删除</button>
+              </div>
+              <div class="workbench-bounds" id="geoXY" hidden>
+                <label>横坐标 x<input type="number" step="any" id="geoX"></label>
+                <label>纵坐标 y<input type="number" step="any" id="geoY"></label>
+              </div>
+              <div class="geo-row geo-options">
+                <label class="spatial-check"><input type="checkbox" data-key="grid">网格</label>
+                <label class="spatial-check"><input type="checkbox" data-key="snap">吸附整点</label>
+                <label class="spatial-check"><input type="checkbox" data-key="labels">标注</label>
+              </div>
+              <div class="geo-row">
+                <button type="button" id="geoFit">适应</button>
+                <button type="button" id="geoExample" title="载入双圆相交示例，可撤销">双圆示例</button>
+                <button type="button" id="geoClear">清空</button>
+              </div>
+            </section>
+            <section data-spatial="polar" hidden>
+              <strong>角度范围 · 弧度</strong>
+              <div class="workbench-bounds">
+                <label>起点 × π<input type="number" step="any" id="polarStart" data-key="start"></label>
+                <label>终点 × π<input type="number" step="any" id="polarEnd" data-key="end"></label>
+              </div>
+              <label class="workbench-field">视野半径<input type="number" step="any" data-key="radius" id="polarRadius"></label>
+              <label class="spatial-check"><input type="checkbox" data-key="grid">显示极坐标网格</label>
+            </section>
+
             <section data-spatial="surface">
               <label class="spatial-check"><input type="checkbox" data-key="showSlice">显示截面与交线</label>
               <details open>
                 <summary>范围与视角</summary>
-                <label class="workbench-field">x、y 范围 ±r<input id="surfaceRadius" type="number" step="any" data-key="radius"></label>
+                <label class="workbench-field"><span id="rangeTitle">x、y 范围 ±r</span><input id="surfaceRadius" type="number" step="any" data-key="radius"></label>
                 <div class="workbench-bounds">
                   <label>水平角 °<input type="number" step="any" data-key="yaw" id="surfaceYaw"></label>
                   <label>仰角 °<input type="number" step="any" data-key="pitch" id="surfacePitch"></label>
@@ -181,7 +239,7 @@
         </div>
       </aside>
     </section>
-    <footer class="workbench-footer"><span>Excalidraw · 无限画布</span><span id="workbenchSelectionStatus">空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销</span><a href="./source.html">源码与许可</a></footer>
+    <footer class="workbench-footer"><span>Excalidraw · 无限画布</span><button id="editMathSelection" type="button" hidden>编辑图形</button><span id="workbenchSelectionStatus">空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销</span><a href="./source.html">源码与许可</a></footer>
   </main>
   <script type="module" src="./src/workbench/main.mjs"></script>
 </body>

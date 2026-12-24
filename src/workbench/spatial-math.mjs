@@ -1,3 +1,5 @@
+import { polarDefault, polarSource } from './polar.mjs';
+import { isImplicit, implicitFormula } from './implicit.mjs';
 import { compileSurfaceExpression } from '../magic-notebook/tools/function-sampler.mjs';
 import { normalizeFunctionInput } from './math-assets.mjs';
 
@@ -5,6 +7,7 @@ export const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 export const round = x => Number(x.toPrecision(7));
 export const fmt = x => String(Number(x.toPrecision(5)));
 export const defaults = {
+  polar:polarDefault,
   surface: { expression: 'x^2 - y^2', radius: 2, yaw: -38, pitch: 29, zoom: 1, slice: 0, showSlice: true },
   geometry: { points: [[-3, -1.6], [3, -1.6], [-1, 2.4]], center: [0, -0.6], radius: 3.6,
     medians: true, heights: false, circle: true },
@@ -36,9 +39,12 @@ export function surfaceFormula(raw) {
 
 // Reconstruct a small, whitelisted record when reopening an imported scene.
 export function spatialSource(kind, draft) {
+  if (kind === 'polar') return polarSource(draft);
   if (kind === 'surface') {
     const radius = number(draft.radius, 0.001, 1e5, '范围半径');
-    surfaceFormula(draft.expression);
+    if (typeof draft.expression !== 'string') throw new SyntaxError('请填写曲面表达式。');
+    if (isImplicit(draft.expression)) implicitFormula(draft.expression);
+    else surfaceFormula(draft.expression);
     return { schemaVersion: 1, kind, expression: draft.expression.trim(), radius,
       yaw: number(draft.yaw, -360, 360, '水平角'), pitch: number(draft.pitch, -89, 89, '仰角'),
       zoom: number(draft.zoom, 0.4, 4, '缩放'), slice: number(draft.slice, -radius, radius, '截面位置'),

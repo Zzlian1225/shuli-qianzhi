@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const getShapes = page => page.evaluate(()=>window.ShuliWorkbench.snapshot().elements.filter(e=>!e.isDeleted).map(e=>e.customData?.shuli));
 const open = async (page, tool='surface') => {
-  await page.goto('/workspace.html?create=1&tool='+tool);
+  await page.goto('/workspace.html?create=1&tool='+(tool==='geometry'?'triangle':tool));
   await expect(page.locator('#spatialPlot')).toHaveAttribute('data-tool',tool,{timeout:30000});
   await expect(page.locator('#spatialSubmit')).toBeEnabled();
 };
@@ -55,7 +55,7 @@ test('surface editor samples, rotates, zooms and preserves independent edits and
   await page.keyboard.down('Control');await page.mouse.wheel(0,-115);await page.keyboard.up('Control');
   await expect(page.locator('#surfaceZoom')).not.toHaveText('100%');
   await tab(page,'function');await page.locator('#workbenchExpression').fill('x^3');
-  await tab(page,'geometry');await page.locator('#vertexX').fill('-2');
+  await tab(page,'geometry');await page.click('[data-geometry-mode=geometry]');await page.locator('#vertexX').fill('-2');
   await tab(page,'surface');await expect(page.locator('#sliceValue')).toHaveValue('0.75');
   await tab(page,'function');await expect(page.locator('#workbenchExpression')).toHaveValue('x^3');
   await tab(page,'geometry');await expect(page.locator('#vertexX')).toHaveValue('-2');
@@ -129,7 +129,7 @@ test('small displays keep all controls reachable and support pinch and single-to
   const c=page.locator('#spatialPlot');
   for(const width of [320,360,736,1024]){
     await page.setViewportSize({width,height:800});
-    for(const kind of ['surface','geometry']){
+    for(const kind of ['surface','polar','geometry']){
       await tab(page,kind);
       expect(await page.locator('#workbenchMath').evaluate(m=>m.scrollWidth-m.clientWidth)).toBeLessThanOrEqual(1);
       if(width===360)await shot(page,info,kind+'-mobile');
@@ -143,5 +143,17 @@ test('small displays keep all controls reachable and support pinch and single-to
   await expect(page.locator('#surfaceZoom')).not.toHaveText('100%');
   await touch('touchStart',[[x,y]]);await touch('touchMove',[[x+40,y+18]]);await touch('touchEnd',[]);
   await expect(page.locator('#surfaceYaw')).not.toHaveValue('-38');
+  await tab(page,'geometry');
+  await page.locator('[data-geo=segment]').tap();
+  await expect(page.locator('[data-geo=segment]')).toHaveAttribute('aria-pressed','true');
+  await c.scrollIntoViewIfNeeded();
+  const g=await c.boundingBox();
+  await page.touchscreen.tap(g.x+g.width*.25,g.y+g.height*.5);
+  await page.touchscreen.tap(g.x+g.width*.75,g.y+g.height*.5);
+  await expect(c).toHaveAttribute('data-objects','3');
+  await shot(page,info,'geo-mobile');
+  await submit(page);
+  await page.locator('#editMathSelection').tap();
+  await expect(c).toHaveAttribute('data-objects','3');
   await page.close();
 });

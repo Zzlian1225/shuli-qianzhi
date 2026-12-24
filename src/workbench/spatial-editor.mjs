@@ -1,10 +1,15 @@
+import { blankConstruction, constructionSource } from './geometry.mjs';
+import { createConstructionEditor } from './construction-editor.mjs';
+import { drawConstruction } from './construction-canvas.mjs';
+import { isImplicit, sampleImplicit } from './implicit.mjs';
 import { clamp, defaults, distance, fmt, round, sampleSurface, spatialSource, triangle } from './spatial-math.mjs';
-import { drawSurface, drawTriangle } from './spatial-canvas.mjs';
+import { drawSurface, drawTriangle, drawPolar } from './spatial-canvas.mjs';
 
 const el = id => document.getElementById(id);
-const kinds = ['surface', 'geometry'];
+const kinds = ['surface', 'geometry', 'construction', 'polar'];
+const normalize=(kind,draft)=>kind==='construction'?constructionSource(draft):spatialSource(kind,draft);
 const angle = n => ((n+180)%360+360)%360-180;
-const initial = (kind,source=defaults[kind],target=null) => ({
+const initial = (kind,source=kind==='construction'?blankConstruction:defaults[kind],target=null) => ({
   draft: structuredClone(source), target, past: [], future: [], last: null, selected: 0,
 });
 const fixed = n => Math.round(n*100)/100;
@@ -19,10 +24,15 @@ export function createSpatialEditor({ commit, backToFunction }) {
   const button=el('spatialSubmit'), error=el('spatialError'), warning=el('spatialWarning');
   const surface=()=>kind==='surface';
   const data=()=>current.draft;
+  const building=()=>kind==='construction';
+  const polar=()=>kind==='polar';
+  let geometryMode='construction';
+  const free=createConstructionEditor({canvas,active:building,data,remember,refresh,stats});
   const frame=()=>({ w:canvas.clientWidth,h:canvas.clientHeight,ratio:Math.min(2,window.devicePixelRatio||1),dark:dark() });
   function meshFor(s) {
     if(!mesh || mesh.expression!==s.expression || mesh.r!==s.radius) {
-      mesh={ ...sampleSurface(s.expression,s.radius), expression:s.expression };
+      const sample=isImplicit(s.expression)?sampleImplicit:sampleSurface;
+      mesh={ ...sample(s.expression,s.radius), expression:s.expression };
     }
     return mesh;
   }
@@ -39,6 +49,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
     const from=undo?current.past:current.future, to=undo?current.future:current.past;
     if(!from.length)return;
     inputGroup=null;wheelTime=0;to.push(data());current.draft=from.pop();
+    if(building())free.reset();
     refresh();
   }
   function controls(skip) {
@@ -49,6 +60,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
       slider.step=s.radius/100;
     }
     for(const input of fields){
+      if(input.closest('#sliceControl')&&!surface())continue;
       if(input===skip || input.closest('[data-spatial]')?.hidden)continue;
       const key=input.dataset.key;
       let value=s[key];
@@ -74,20 +86,36 @@ export function createSpatialEditor({ commit, backToFunction }) {
       heading.textContent=name;n.textContent=value;item.append(heading,n);return item;
     }));
   }
+  function project(target,s,f){
+    if(surface())return drawSurface(target,s,meshFor(s),f);
+    if(polar())return drawPolar(target,s,f);
+    if(building())return drawConstruction(target,s,f);
+    return drawTriangle(target,s,-1,f);
+  }
   function render(){
     cancelAnimationFrame(raf);
     if(form.hidden||!canvas.clientWidth)return;
     try{
-      const s=spatialSource(kind,data());
+      const s=normalize(kind,data());
       const f=frame();
-      let hint='';
+      let hint='', disabled=false;
       if(surface()){
         const m=meshFor(s), cuts=drawSurface(canvas,s,m,f);
-        stats([['x、y 范围','±'+fmt(s.radius)],['采样 z 范围',fmt(m.lo)+' 到 '+fmt(m.hi)],
+        el('rangeTitle').textContent=m.implicit?'x、y、z 范围 ±r':'x、y 范围 ±r';
+        el('scaleLabel').textContent=m.implicit?'三元隐式 · 三轴等比例':'各轴独立缩放';
+        stats([[m.implicit?'x、y、z 范围':'x、y 范围','±'+fmt(s.radius)],['采样 z 范围',fmt(m.lo)+' 到 '+fmt(m.hi)],
           ['视角',fmt(s.yaw)+'° / '+fmt(s.pitch)+'°']]);
         if(m.holes)hint='部分区域未定义或变化过快，已留空。';
         if(s.showSlice&&!cuts)hint+='当前截面没有连续交线。';
         canvas.setAttribute('aria-label','三维曲面 '+s.expression+'，拖动旋转，Ctrl 加滚轮缩放');
+      }else if(building()){
+        ({hint,disabled}=free.render(s,f));
+        canvas.setAttribute('aria-label','自由作图，选择工具后点击画布构造，移动工具可拖动点和图形');
+      }else if(polar()){
+        const {max,clipped}=drawPolar(canvas,s,f);
+        stats([['角度范围',fmt(s.start)+'π 到 '+fmt(s.end)+'π'],['采样 |r| 最大值',fmt(max)]]);
+        if(clipped)hint='曲线可能超出视野，试着增大视野半径。';
+        canvas.setAttribute('aria-label','极坐标曲线 '+s.expression);
       }else{
         model=drawTriangle(canvas,s,current.selected,f);
         const items=[['面积',fmt(model.area)],['周长',fmt(model.perimeter)]];
@@ -95,21 +123,21 @@ export function createSpatialEditor({ commit, backToFunction }) {
           if(!model.error && active)items.push([name+' '+key,'('+model.centers[key].map(fmt).join(', ')+')']);
         }
         stats(items);
+        disabled=!!model.error;
         if(model.error)hint=model.error+'，已隐藏辅助构造。请移动一个顶点。';
         else if(model.vertices.some(([x,y])=>x<0||y<0||x>f.w||y>f.h))hint='有顶点在视野外，点击「适应图形」查看。';
         canvas.setAttribute('aria-label','三角形 ABC，拖动顶点或输入坐标。当前选中 '+'ABC'[current.selected]);
       }
       current.last=s;
       canvas.removeAttribute('data-stale');
-      message(current.conflict?'原图已被修改或删除。你的修改可以另存为新图。':hint);error.hidden=true;button.disabled=Boolean(!surface()&&model.error);
+      message(current.conflict?'原图已被修改或删除。你的修改可以另存为新图。':hint);error.hidden=true;button.disabled=disabled;
       return button.disabled?null:s;
     }catch(e){
       canvas.dataset.stale='true';error.hidden=false;error.textContent=e.message;
       message(current.last?'保留上一次有效预览，修正后即可插入。':'请先修正输入。');
       if(current.last){
         const s=current.last;
-        if(surface())drawSurface(canvas,s,meshFor(s),frame());
-        else drawTriangle(canvas,s,current.selected,frame());
+        project(canvas,s,frame());
       }else{
         canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
         stats([]);
@@ -125,25 +153,38 @@ export function createSpatialEditor({ commit, backToFunction }) {
   function reset(){
     pointers.clear();gesture=null;inputGroup=null;wheelTime=0;mesh=null;model=null;
     for(const k of kinds)sessions[k]=initial(k);
+    geometryMode='construction';free.reset();
   }
   function select(next){
     pointers.clear();gesture=null;inputGroup=null;wheelTime=0;
     cancelAnimationFrame(raf);
     kind=next;current=sessions[kind];
+    const geo=building()||kind==='geometry';
+    if(geo)geometryMode=kind;
+    canvas.classList.remove('constructing');
+    if(building())free.activate();
+    el('geoModes').hidden=!geo;
+    for(const b of form.querySelectorAll('[data-geometry-mode]'))b.setAttribute('aria-pressed',String(b.dataset.geometryMode===kind));
     el('workbenchMath').scrollTop=0;
-    for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.mathKind===kind));
+    for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.mathKind===(geo?'geometry':kind)));
     el('workbenchMathForm').hidden=kind!=='function';form.hidden=kind==='function';
     if(form.hidden){backToFunction();return;}
     for(const area of form.querySelectorAll('[data-spatial]'))area.hidden=area.dataset.spatial!==kind;
     canvas.dataset.tool=kind;
     el('plotGesture').textContent=surface()?'拖动旋转 · 双指或 Ctrl + 滚轮缩放':'拖动顶点 · 方向键微调';
     el('scaleLabel').textContent=surface()?'各轴独立缩放':'横纵等比例';
+    if(building())el('plotGesture').textContent='点击已有点即可共用 · Ctrl + 滚轮缩放';
+    if(polar())el('plotGesture').textContent='从正横轴逆时针计角';
     controls();render();
   }
   reset();
-  for(const tab of tabs)tab.onclick=()=>select(tab.dataset.mathKind);
+  for(const tab of tabs)tab.onclick=()=>select(tab.dataset.mathKind==='geometry'?geometryMode:tab.dataset.mathKind);
+  for(const b of form.querySelectorAll('[data-geometry-mode]'))b.onclick=()=>select(b.dataset.geometryMode);
   for(const b of form.querySelectorAll('[data-example]'))b.onclick=()=>{
-    remember();data().expression=b.dataset.example;refresh();
+    remember();data().expression=b.dataset.example;
+    if(polar()){data().start=0;data().end=Number(b.dataset.turns||2);data().radius=3.6;}
+    if(surface()){data().radius=2;data().slice=0;data().zoom=isImplicit(data().expression)?1.08:1;}
+    refresh();
   };
   for(const b of form.querySelectorAll('[data-vertex]'))b.onclick=()=>{
     current.selected=Number(b.dataset.vertex);refresh();
@@ -180,7 +221,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
   };
   el('spatialUndo').onclick=()=>historyStep(true);
   el('spatialRedo').onclick=()=>historyStep(false);
-  el('spatialNew').onclick=()=>{sessions[kind]=initial(kind);select(kind);};
+  el('spatialNew').onclick=()=>{sessions[kind]=initial(kind);if(building())free.reset();select(kind);};
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const source=render();if(!source)return;
@@ -189,8 +230,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
       // device, display theme and transient editor overlays.
       const copy=document.createElement('canvas');
       const output={ w:720,h:450,ratio:2,dark:false };
-      if(surface())drawSurface(copy,source,meshFor(source),output);
-      else drawTriangle(copy,source,-1,output);
+      project(copy,source,output);
       const result=commit(source,current.conflict?null:current.target,copy.toDataURL('image/png'));
       if(result?.conflict){
         current.conflict=true;
@@ -205,6 +245,8 @@ export function createSpatialEditor({ commit, backToFunction }) {
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0||pointers.size>=2||canvas.hasAttribute('data-stale'))return;
     const p=local(e);
+    if(polar())return;
+    if(building()){e.preventDefault();canvas.focus({preventScroll:true});free.down(e,p);return;}
     if(!surface()){
       if(pointers.size||!model)return;
       const candidates=[0,1,2].filter(i=>distance(model.vertices[i],p)<(e.pointerType==='touch'?26:17));
@@ -218,6 +260,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
     refresh();
   });
   canvas.addEventListener('pointermove',e=>{
+    if(building()){free.move(e,local(e));return;}
     if(!pointers.has(e.pointerId))return;
     const p=local(e);pointers.set(e.pointerId,p);
     if(!surface()){
@@ -230,17 +273,26 @@ export function createSpatialEditor({ commit, backToFunction }) {
     refresh();
   });
   function release(e){
+    if(building())free.up(e);
     if(!pointers.delete(e.pointerId))return;
     gesture=pointers.size?{p:[...pointers.values()][0],yaw:data().yaw,pitch:data().pitch}:null;
   }
   for(const type of ['lostpointercapture','pointercancel','pointerup'])canvas.addEventListener(type,release);
   canvas.addEventListener('wheel',e=>{
-    if(!surface()||!(e.ctrlKey||e.metaKey))return;
+    if(!(surface()||building()||polar())||!(e.ctrlKey||e.metaKey))return;
     e.preventDefault();
     if(!wheelTime || performance.now()-wheelTime>350)remember();
-    wheelTime=performance.now();zoomTo(data().zoom*Math.exp(-e.deltaY*.002));refresh();
+    wheelTime=performance.now();
+    if(surface())zoomTo(data().zoom*Math.exp(-e.deltaY*.002));
+    else data().radius=clamp(data().radius*Math.exp(e.deltaY*.002),.001,1e5);
+    refresh();
   },{passive:false});
   canvas.addEventListener('keydown',e=>{
+    if(polar())return;
+    if(building()){
+      if(free.key(e)){e.stopPropagation();e.preventDefault();}
+      return;
+    }
     const k=e.key;
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;
     e.preventDefault();e.stopPropagation();
@@ -269,7 +321,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
       const meta=element?.customData?.shuli;
       if(kinds.includes(meta?.kind) && element.type==='image' && meta.source?.schemaVersion===1){
         try{
-          const source=spatialSource(meta.kind,meta.source);
+          const source=normalize(meta.kind,meta.source);
           sessions[meta.kind]=initial(meta.kind,source,{id:element.id,version:element.version,fileId:element.fileId});
           select(meta.kind);return;
         }catch{ /* Imported images with unknown parameters remain intact. */ }
@@ -277,5 +329,11 @@ export function createSpatialEditor({ commit, backToFunction }) {
       select('function');
     },
     select,
+    openImplicit(){
+      select('surface');
+      data().expression='x^2+y^2+z^2=2.25';
+      data().zoom=1.08;
+      controls();render();
+    },
   };
 }

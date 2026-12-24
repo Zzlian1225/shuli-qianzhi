@@ -37,7 +37,9 @@ The interface and example lessons are in Chinese. You can try the graph editor w
 | Slice a saddle surface | Explore triangle centers |
 | --- | --- |
 | ![Saddle surface with a movable cross-section](images/surface.png) | ![Triangle with medians, altitudes and circumcircle](images/geometry.png) |
-| Under **三维曲面**, enter `x^2-y^2`. Move the cutting plane from x = 0 to x = 1. The peak of the section rises by one unit. Each axis is scaled independently. | Under **平面几何**, enable all three constructions. Move C until the centroid, orthocenter and circumcenter meet. Both axes use the same scale. |
+| Under **三维曲面**, enter `x^2-y^2`. Move the cutting plane from x = 0 to x = 1. The peak of the section rises by one unit. Each axis is scaled independently. | Under **平面几何 → 三角形研究**, enable all three constructions. Move C until the centroid, orthocenter and circumcenter meet. Both axes use the same scale. |
+
+[Construct a figure](https://shuliqianzhi.cn/workspace.html?create=1&tool=geometry) from shared points, lines, circles and polygons. Try a [polar rose](https://shuliqianzhi.cn/workspace.html?create=1&tool=polar) or [slice a sphere](https://shuliqianzhi.cn/workspace.html?create=1&tool=implicit). Double-click a plot or hold Ctrl and right-click it to reopen its editor. On a touch screen select the figure and tap **编辑图形**.
 
 Drag to rotate a surface. Pinch or use Ctrl and the mouse wheel to zoom. Export the full `.excalidraw` file to edit the figure on another device.
 

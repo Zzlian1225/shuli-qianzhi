@@ -46,14 +46,17 @@ $$
 
 当 $h$ 从 1 变成 0.5，斜率从 3 变成 2.5。**减半的是割线斜率与切线斜率 2 的差。** [跟着图文指南复现这次实验 →](docs/guide.md#绘图笔记与共建)
 
-## 从二维函数到三维曲面
+## 可以接着编辑的数学图形
 
-| 截开一个马鞍面 | 让三角形的三个中心相遇 |
+| [自由作图](https://shuliqianzhi.cn/workspace.html?create=1&tool=geometry) | [三元隐式曲面](https://shuliqianzhi.cn/workspace.html?create=1&tool=implicit) |
 | --- | --- |
+| [![两圆确定的交点与菱形](docs/images/construction.png)](docs/guide.md#用两个圆构造菱形) | [![圆环面与橙色截线](docs/images/implicit.png)](docs/guide.md#隐式曲面与截线) |
+| 载入「双圆示例」，拖动圆心 A。观察交点、菱形与垂直平分线如何一起移动。 | 选择「圆环面」，移动截面，观察两条截线如何合为一条。 |
+| **截开一个马鞍面** | **让三角形的三个中心相遇** |
 | [![拖动平面观察马鞍面的截线](docs/images/surface.png)](docs/guide.md#截开一个马鞍面) | [![等比例坐标系中的中线、高和外接圆](docs/images/geometry.png)](docs/guide.md#让三角形的三个中心相遇) |
 | 输入 `z = x^2 - y^2`，把截面从 x = 0 移到 x = 1。橙色抛物线的顶点升高了多少？ | 拖动顶点 C，观察重心、垂心和外心。试着让它们重合，再看三条边的长度有什么关系。 |
 
-在「魔法笔记 → 函数绘图」切换工具。把图形插入画板后，选中它再打开同一面板，仍可调整公式、截面和顶点。[查看操作和保存方式](docs/guide.md#截开一个马鞍面)
+还可以[用极坐标画玫瑰线](https://shuliqianzhi.cn/workspace.html?create=1&tool=polar)。插入后，**Ctrl + 右键**或双击图形即可继续编辑。触屏上选中图形，点「编辑图形」。[操作与备份指南](docs/guide.md#用两个圆构造菱形)
 
 ## 系统架构
 
@@ -65,10 +68,10 @@ $$
 | --- | --- | --- |
 | 资料库和星图如何指向同一篇笔记？ | 以资料 ID 关联课程、章节和阅读入口。检索结果按内容类型分流。 | [资料目录](src/materials/catalog.mjs) · [学科检索](learning-cosmos.js) |
 | 公式排版后，如何定位原来的选句？ | 将公式作为一个单元计数，结合资料版本、段落指纹和选区偏移定位。遇到歧义时保留原引用。 | [选区](src/reader/text-selection.mjs) · [原文定位](src/reader/reading-location.mjs) |
-| 为什么插入的图形还能修改？ | 图形同时保存表达式、坐标范围和构造参数。重开时用这些数据重建曲线。 | [图形数据](src/workbench/math-assets.mjs) · [切线和割线](src/workbench/constructions.mjs) · [曲面与几何](src/workbench/spatial-math.mjs) |
+| 为什么插入的图形还能修改？ | 图形同时保存表达式、坐标范围和构造参数。重开时从参数重建图形。 | [图形数据](src/workbench/math-assets.mjs) · [切线和割线](src/workbench/constructions.mjs) · [曲面与几何](src/workbench/spatial-math.mjs) |
 | 两个人同时保存怎么办？ | 服务端检查权限和基础版本。过期写入返回冲突，客户端留存恢复稿。 | [客户端](src/workbench/shared-projects.mjs) · [服务端](backend/lib/workbench-projects.js) |
 
-**当前范围**　曲面编辑器支持显式二元函数，平面几何支持三角形及其辅助构造。共建按画板版本同步，尚不支持多人逐笔合并。
+**当前范围**　支持直角坐标、极坐标、显式与隐式曲面及关联几何构造。曲面采用数值采样，范围和精度会影响细节。共建按画板版本同步，尚不支持多人逐笔合并。
 
 ## 本地运行
 

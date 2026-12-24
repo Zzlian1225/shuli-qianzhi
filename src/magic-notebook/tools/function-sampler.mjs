@@ -38,7 +38,7 @@ function tokenize(source) {
   return tokens;
 }
 
-function compile(source, twoVariables) {
+function compile(source, dimensions) {
   const tokens = tokenize(source);
   let cursor = 0;
   const current = () => tokens[cursor];
@@ -53,7 +53,8 @@ function compile(source, twoVariables) {
     if (current().type === "identifier") {
       const identifier = consume("identifier").value;
       if (identifier === "x") return (x) => x;
-      if (twoVariables && identifier === "y") return (x, y) => y;
+      if (dimensions >= 2 && identifier === "y") return (x, y) => y;
+      if (dimensions === 3 && identifier === "z") return (x, y, z) => z;
       if (identifier === "pi") return () => Math.PI;
       if (identifier === "e") return () => Math.E;
       const operation = Object.hasOwn(FUNCTIONS, identifier) && FUNCTIONS[identifier];
@@ -61,7 +62,7 @@ function compile(source, twoVariables) {
       consume("(");
       const argument = additive();
       consume(")");
-      return (x, y) => operation(argument(x, y));
+      return (x, y, z) => operation(argument(x, y, z));
     }
     throw new SyntaxError("expected a number, x, approved function, or parentheses in expression");
   }
@@ -71,12 +72,12 @@ function compile(source, twoVariables) {
     if (current().type !== "^") return left;
     consume("^");
     const right = unary();
-    return (x, y) => left(x, y) ** right(x, y);
+    return (x, y, z) => left(x, y, z) ** right(x, y, z);
   }
 
   function unary() {
-    if (current().type === "+") { consume("+"); const value = unary(); return (x, y) => value(x, y); }
-    if (current().type === "-") { consume("-"); const value = unary(); return (x, y) => -value(x, y); }
+    if (current().type === "+") { consume("+"); const value = unary(); return (x, y, z) => value(x, y, z); }
+    if (current().type === "-") { consume("-"); const value = unary(); return (x, y, z) => -value(x, y, z); }
     return power();
   }
 
@@ -86,7 +87,7 @@ function compile(source, twoVariables) {
       const operator = tokens[cursor++].type;
       const right = unary();
       const left = value;
-      value = operator === "*" ? (x, y) => left(x, y) * right(x, y) : (x, y) => left(x, y) / right(x, y);
+      value = operator === "*" ? (x, y, z) => left(x, y, z) * right(x, y, z) : (x, y, z) => left(x, y, z) / right(x, y, z);
     }
     return value;
   }
@@ -97,22 +98,28 @@ function compile(source, twoVariables) {
       const operator = tokens[cursor++].type;
       const right = multiplicative();
       const left = value;
-      value = operator === "+" ? (x, y) => left(x, y) + right(x, y) : (x, y) => left(x, y) - right(x, y);
+      value = operator === "+" ? (x, y, z) => left(x, y, z) + right(x, y, z) : (x, y, z) => left(x, y, z) - right(x, y, z);
     }
     return value;
   }
 
   const evaluate = additive();
   if (current().type !== "eof") throw new SyntaxError("unexpected syntax after function expression");
-  return Object.freeze(twoVariables ? (x, y) => evaluate(Number(x), Number(y)) : (x) => evaluate(Number(x)));
+  if (dimensions === 3) return Object.freeze((x,y,z) => evaluate(Number(x),Number(y),Number(z)));
+  if (dimensions === 2) return Object.freeze((x,y) => evaluate(Number(x),Number(y)));
+  return Object.freeze(x => evaluate(Number(x)));
 }
 
 export function compileMathExpression(source) {
-  return compile(source, false);
+  return compile(source, 1);
 }
 
 export function compileSurfaceExpression(source) {
-  return compile(source, true);
+  return compile(source, 2);
+}
+
+export function compileImplicitExpression(source) {
+  return compile(source, 3);
 }
 
 function increasingPair(value, label) {

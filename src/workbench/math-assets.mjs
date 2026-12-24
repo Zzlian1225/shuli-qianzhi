@@ -10,7 +10,7 @@ const pair = (value, fallback, label) => {
 };
 
 export function normalizeFunctionInput(value) {
-  let expression = String(value || '').trim().replace(/^y\s*=\s*/i, '').replace(/\s/g, '');
+  let expression = String(value || '').trim().replaceAll('²','^2').replaceAll('³','^3').replaceAll('π','pi').replaceAll('−','-').replaceAll('·','*').replaceAll('×','*').replace(/^y\s*=\s*/i, '').replace(/\s/g, '');
   if (expression.length > 240) throw new RangeError('单个函数最多 240 个字符。');
   expression = expression.replace(/\\(?:left|right)/g, '').replace(/\\(?:cdot|times)/g, '*').replace(/\\pi\b/g, 'pi').replace(/\\(sin|cos|tan|log|sqrt|abs|exp)\b/g, '$1');
   for (let i = 0; i < 16 && expression.includes('{'); i++) {

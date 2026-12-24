@@ -61,12 +61,16 @@ flowchart TD
 | [阅读裁片](../src/workbench/clips.mjs) | 图像、素材标识、来源资料和位置 | 保留原始排版，可以从素材列表回到出处。 |
 | [函数图](../src/workbench/math-assets.mjs) | 表达式、坐标范围、曲线标识、切点和割线参数 | 选中图形，重新打开编辑器，改变参数再更新。 |
 | [三维曲面](../src/workbench/spatial-math.mjs) | 表达式、采样范围、旋转角、缩放和截面 | 可移动截面，重新采样并调整视角。 |
-| [平面几何](../src/workbench/spatial-editor.mjs) | 顶点、辅助构造开关、视野中心和半径 | 拖动任一顶点重新计算中线、高、外接圆和读数。 |
+| [极坐标](../src/workbench/polar.mjs) | 半径函数、起止角和视野 | 按弧度重新计算曲线，保留负半径。 |
+| [自由几何](../src/workbench/geometry.mjs) | 对象标识、依赖顺序、点坐标和显示设置 | 共享点改变时依次计算中点、交点和图形。 |
+| [三角形研究](../src/workbench/spatial-editor.mjs) | 顶点、辅助构造开关、视野中心和半径 | 拖动任一顶点重新计算中线、高、外接圆和读数。 |
 | [私人画板](../src/workbench/storage.mjs) | 场景、文件和所属账号信息 | 在当前浏览器的 IndexedDB 恢复，也可导出后导入。 |
 
 [表达式解析器](../src/magic-notebook/tools/function-sampler.mjs)把输入转成可以采样的函数。[构造模块](../src/workbench/constructions.mjs)用有限差分估计切线斜率，遇到非有限值或不稳定的估计会提示调整点位。割线两端横坐标相同时无法计算差商。数值图形用于探索，导数是否存在仍要根据定义判断。
 
-**曲面和几何图怎样进入画板？** [渲染器](../src/workbench/spatial-canvas.mjs)把 48 × 48 网格或等比例几何构造投影成 1440 × 900 的 PNG。图像负责显示，Excalidraw 元素的 `customData.shuli.source` 保存带版本的参数。导入后校验字段，再从参数重建编辑器。只复制 PNG 会丢失编辑能力，跨设备请使用完整的 `.excalidraw` 文件。
+**曲面和几何图怎样进入画板？** [渲染器](../src/workbench/spatial-canvas.mjs)把曲面、极坐标曲线或几何构造绘制成 1440 × 900 的 PNG。显式曲面使用 48 × 48 网格。[隐式曲面](../src/workbench/implicit.mjs)使用 34 × 34 × 34 体素提取过零曲面，并在截面上独立计算等值线。图像负责显示，Excalidraw 元素的 `customData.shuli.source` 保存带版本的参数。导入后校验字段，再从参数重建编辑器。只复制 PNG 会丢失编辑能力，跨设备请使用完整的 `.excalidraw` 文件。
+
+[图形定位](../src/workbench/math-selection.mjs)将指针位置换算到画板坐标，按图层顺序命中图形。二维图的副本结合当前分组和源标识定位，避免更新原件。[对应测试](../tests/workbench-construction.spec.js)覆盖快捷重开、组合绘制和文件导入。
 
 **重开时如何避免覆盖？** 编辑器记录原元素的标识、版本和附件标识。确认更新时再次比较，若远端已经修改原图，允许将当前草稿另存为新图。画板在内存中保留撤销所需的附件，[序列化](../src/workbench/scene.mjs)时过滤已失去引用的曲面和几何快照。
 
