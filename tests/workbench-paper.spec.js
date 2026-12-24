@@ -67,3 +67,59 @@ test('手机上可以选择默认间距的点阵纸并返回画布', async ({ pa
   await expect.poll(() => state(page)).toMatchObject({ shuliPaper: { kind: 'dot', spacing: 24 } });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('visible paper stays behind ink, responds to zoom and keeps drawing history across themes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('shuliTheme','light'));
+  await page.goto('/workspace.html?create=1');
+  await ready(page);
+  const canvas = page.locator('#workbenchCanvas canvas.interactive');
+  const box = await canvas.boundingBox();
+  const x = Math.floor(box.x + box.width * .42), y = Math.floor(box.y + box.height * .51);
+  // Sample composited pixels, not just style attributes or storage metadata.
+  async function pixels() {
+    const data = await page.screenshot({clip:{x,y,width:96,height:64},scale:'css'});
+    return page.evaluate(async base64 => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + base64;
+      await img.decode();
+      const sample = document.createElement('canvas');
+      sample.width=img.width; sample.height=img.height;
+      const ctx=sample.getContext('2d');
+      ctx.drawImage(img,0,0);
+      const rgba=ctx.getImageData(0,0,img.width,img.height).data;
+      const red=[], blue=[];
+      for (let i=0;i<rgba.length;i+=4) {red.push(rgba[i]);blue.push(rgba[i+2]);}
+      return {r: Math.max(...red), b:Math.max(...blue), span:Math.max(...red)-Math.min(...red)};
+    }, data.toString('base64'));
+  }
+  await edit(page, '[data-layout="grid"]', '[data-swatch="#dcecff"]');
+  const grid = await pixels();
+  expect(grid.b - grid.r).toBeGreaterThan(22);
+  expect(grid.span).toBeGreaterThan(8);
+  await page.keyboard.press('r');
+  await page.mouse.move(x - 70, y - 100);
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y + 80, {steps:7});
+  await page.mouse.up();
+  const live = () => page.evaluate(() => window.ShuliWorkbench.snapshot().elements.filter(e => !e.isDeleted).map(e=>e.id));
+  await expect.poll(async ()=>(await live()).length).toBe(1);
+  const ids = await live();
+  await page.locator('#workbenchTheme').click();
+  await expect(page.locator('#workbenchCanvas .excalidraw.theme--dark')).toBeVisible();
+  expect(await live()).toEqual(ids);
+  const dark = await pixels();
+  expect(dark.r).toBeLessThan(110);
+  expect(dark.span).toBeGreaterThan(6);
+  await page.mouse.click(x + 165, y + 115);
+  await page.keyboard.press('Control+z');
+  await expect.poll(live).toEqual([]);
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(live).toEqual(ids);
+  const tile = () => page.locator('#workbenchCanvas').evaluate(e=>e.style.getPropertyValue('--paper-step'));
+  expect(await tile()).toBe('24px');
+  await page.mouse.move(x,y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0,-180);
+  await page.keyboard.up('Control');
+  await expect.poll(tile).not.toBe('24px');
+});

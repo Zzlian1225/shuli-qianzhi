@@ -67,6 +67,9 @@ jobs:
               const out = await page.screenshot({ type:'jpeg', quality:72 });
               const base64 = out.toString('base64');
               for (let i=0;i<base64.length;i+=40000) console.log('preview-'+theme+' '+base64.slice(i,i+40000));
+              console.log('topography:',await page.evaluate(()=>Array.from(document.querySelectorAll('#workbenchCanvas, #workbenchCanvas *')).filter(elem=>{
+                const b=elem.getBoundingClientRect();return b.x<560&&b.y<365&&b.right>560&&b.bottom>365
+              }).map(el=>[el.tagName,el.className,getComputedStyle(el).backgroundColor,getComputedStyle(el,'::before').backgroundColor,getComputedStyle(el,'::after').backgroundColor,el.style.cssText.slice(0,110)])));
               console.log('layer', await page.locator('#workbenchCanvas canvas.static').evaluate(c=>{
                 const s=getComputedStyle(c);
                 return [s.backgroundColor,s.backgroundSize,s.backgroundImage.slice(0,80),c.getContext('2d').getImageData(12,15,1,1).data[3]];
