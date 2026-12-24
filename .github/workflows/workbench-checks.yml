@@ -1,0 +1,24 @@
+name: Workbench checks
+on:
+  push:
+    branches: [feature/workbench-paper-and-alignment]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-fund --no-audit
+      - run: node --test scripts/workbench*.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=desktop-chromium tests/workbench.spec.js tests/workbench-paper.spec.js tests/workbench-alignment.spec.js --reporter=line
+        env:
+          SHULI_TEST_DIST: '1'
