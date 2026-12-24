@@ -1,0 +1,76 @@
+#solutionSubmitBox {
+  color: var(--shuli-text);
+  background: var(--shuli-surface-strong);
+  border: 1px solid var(--shuli-border);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+#solutionSubmitBox :is(textarea, input) {
+  color: var(--shuli-text);
+  background: var(--shuli-surface);
+  border-color: var(--shuli-border);
+  font: inherit;
+  min-width: 0;
+}
+#solutionSubmitBox textarea { display: block; min-height: 92px; line-height: 1.7; }
+#solutionSubmitBox :is(textarea,input):focus-visible { outline: 2px solid var(--shuli-accent); outline-offset: 1px; }
+#solutionSubmitBox :is(label,p) { color: var(--shuli-text-muted); }
+.solution-toolbar, .solution-figure.is-draft figcaption, .solution-drawing-dialog header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.solution-toolbar label { margin-right: auto; }
+.solution-toolbar [data-illustrate]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -.14em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 18l1-5L14 2l4 4L7 17zM11 5l4 4m-4 9h7'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.solution-toolbar [hidden], .solution-figure img[hidden] { display: none; }
+.solution-figure {
+  margin: 14px auto;
+  text-align: center;
+  break-inside: avoid;
+  max-width: 760px;
+  overflow: hidden;
+  border: 1px solid var(--shuli-border);
+  border-radius: 10px;
+}
+.solution-figure img { display: block; margin: auto; width: 100%; max-height: 540px; object-fit: contain; background: white; }
+.solution-figure.is-draft img { max-height: 280px; }
+.solution-figure figcaption { background: var(--shuli-surface); color: var(--shuli-text-muted); padding: 8px 12px; font-size: .88rem; overflow-wrap: anywhere; }
+.solution-figure input { flex: 1 1 10em; }
+.solution-preview { padding: 12px 16px; background: var(--shuli-surface); border-left: 3px solid var(--shuli-accent); }
+.solution-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.solution-text mjx-container { white-space: normal; }
+.solution-drawing-dialog {
+  width: min(96vw, 1600px);
+  max-width: none;
+  height: 94dvh;
+  max-height: none;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--shuli-border);
+  background: var(--shuli-surface-strong);
+  color: var(--shuli-text);
+  overflow: hidden;
+}
+.solution-drawing-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.solution-drawing-dialog::backdrop { background: #02121699; }
+.solution-drawing-dialog header { padding: 10px 14px; border-bottom: 1px solid var(--shuli-border); }
+.solution-drawing-dialog header span { color: var(--shuli-text-muted); flex: 1; font-size: .86rem; }
+.solution-drawing-dialog iframe { height: 100%; width: 100%; border: 0; }
+body:has(.solution-drawing-dialog[open]) { overflow: hidden; }
+@media (max-width: 700px) {
+  .solution-drawing-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+  .solution-drawing-dialog header span { flex-basis: 100%; order: 1; }
+  .solution-drawing-dialog header strong { margin-right: auto; }
+  #solutionSubmitBox { padding: 10px; }
+  .solution-figure.is-draft input { flex-basis: 70%; }
+}

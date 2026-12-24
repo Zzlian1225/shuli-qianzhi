@@ -138,3 +138,124 @@
     display: none !important;
   }
 }
+
+/* Only animate the surfaces we own. Canvas and pointer coordinate systems
+   (including Excalidraw's own menus) stay untouched. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) :is(
+    #authModal, #avatarCropDialog, .focus-dialog, .magic-pdf-dialog, .solution-drawing-dialog,
+    .practice-control-panel, .cosmos-search-panel, .reader-selection-actions,
+    .reader-cut-actions, .reader-notes-panel, .courier-tool-cabin, .magic-page-sheet,
+    .workbench-panel, .workbench-notice, .material-course-selector, .learning-universe-archive,
+    #practiceFilters, #practiceQuestionIndex, #solutionSubmitBox, .reader-settings-panel,
+    #siteSettingsPanel, .magic-inspector > .magic-panel, .solution-preview
+  ) {
+    transition: opacity 150ms ease, translate 200ms cubic-bezier(.2,.8,.2,1);
+    transition-behavior: normal;
+    &:is([hidden], dialog:not([open])) {
+      opacity: 0;
+      translate: var(--panel-from, 0 -6px);
+      pointer-events: none;
+    }
+    @starting-style {
+      &:not([hidden]):not(dialog:not([open])) {
+        opacity: 0;
+        translate: var(--panel-from, 0 -6px);
+      }
+    }
+  }
+
+  /* Overlays can fade out without holding space in the underlying layout. */
+  @supports (transition-behavior: allow-discrete) {
+    :root:not([data-motion="reduced"]) :is(
+      #authModal, #avatarCropDialog, .focus-dialog, .magic-pdf-dialog, .solution-drawing-dialog,
+      .practice-control-panel, .cosmos-search-panel, .reader-selection-actions,
+      .reader-cut-actions, .reader-notes-panel, .courier-tool-cabin, .magic-page-sheet,
+      .workbench-panel, .material-course-selector, .learning-universe-archive
+    ) {
+      transition: opacity 150ms ease, translate 200ms cubic-bezier(.2,.8,.2,1),
+        display 160ms allow-discrete, overlay 160ms allow-discrete;
+    }
+  }
+  :is(.reader-notes-panel, .workbench-panel, #practiceQuestionIndex, .magic-inspector > .magic-panel,
+      .learning-universe-archive) { --panel-from: 14px 0; }
+  :is(.workbench-panel.plot-editor, .reader-cut-actions, .focus-dialog, .magic-pdf-dialog,
+      .solution-drawing-dialog, .courier-tool-cabin, .magic-page-sheet) { --panel-from: 0 10px; }
+  #authModal, #avatarCropDialog { --panel-from: 0 0; }
+  :root:not([data-motion="reduced"]) :is(#authModal, #avatarCropDialog):not([hidden]) > :is(.auth-card,.avatar-crop-card) {
+    animation: shuli-sheet 200ms cubic-bezier(.2,.8,.2,1);
+  }
+  :root:not([data-motion="reduced"]) :is(.material-course-selector, .learning-universe-archive) { animation: none; }
+  @media (max-width: 700px) {
+    .reader-notes-panel { --panel-from: 0 14px; }
+  }
+  @media (max-width: 520px) {
+    .workbench-panel { --panel-from: 0 14px; }
+  }
+
+  /* Keep native keyboard behavior. A closing summary changes state immediately,
+     while its content finishes moving and fades out. */
+  @supports selector(details::details-content) {
+    :root:not([data-motion="reduced"]) :is(.question-more, .knowledge-more, .reader-fit-menu, .magic-selection-more)::details-content {
+      display: block;
+      transition: content-visibility 150ms allow-discrete;
+    }
+    :root:not([data-motion="reduced"]) :is(.question-more, .knowledge-more, .reader-fit-menu, .magic-selection-more) > div {
+      transform-origin: top left;
+      transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 140ms ease;
+    }
+    :root:not([data-motion="reduced"]) .question-more:not([data-below]) > div {
+      --menu-y: 6px;
+      transform-origin: bottom right;
+    }
+    :root:not([data-motion="reduced"]) :is(.question-more, .knowledge-more, .reader-fit-menu, .magic-selection-more):not([open]) > div {
+      opacity: 0;
+      transform: translateY(var(--menu-y,-6px)) scale(.975);
+      pointer-events: none;
+    }
+
+    @supports (interpolate-size: allow-keywords) {
+      :root:not([data-motion="reduced"]) :is(
+        .topic-entry, .discussion-entry, .bounty-entry, .community-compose, .import-tools,
+        .material-archive-aux, .material-resource-bay-aux, .material-harbor-admin-dock,
+        #authModal details, .focus-archived-tasks, .focus-deleted-records, .plot-editor details
+      )::details-content {
+        display: flow-root;
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        opacity: 0;
+        overflow: clip;
+        transition: block-size 210ms cubic-bezier(.25,.78,.2,1), opacity 160ms ease, content-visibility 210ms allow-discrete;
+      }
+      :root:not([data-motion="reduced"]) :is(
+        .topic-entry, .discussion-entry, .bounty-entry, .community-compose, .import-tools,
+        .material-archive-aux, .material-resource-bay-aux, .material-harbor-admin-dock,
+        #authModal details, .focus-archived-tasks, .focus-deleted-records, .plot-editor details
+      )[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+      }
+    }
+  }
+  @supports not (interpolate-size: allow-keywords) {
+    :root:not([data-motion="reduced"]) :is(.topic-entry, .discussion-entry, .bounty-entry, .community-compose, .import-tools,
+       .material-archive-aux, .plot-editor details, #authModal details)[open] > :not(summary) {
+      animation: shuli-sheet 180ms ease-out;
+    }
+  }
+  @supports not selector(details::details-content) {
+    :root:not([data-motion="reduced"]) :is(.question-more, .knowledge-more, .reader-fit-menu, .magic-selection-more)[open] > div {
+      animation: shuli-sheet 165ms ease-out;
+    }
+  }
+}
+@keyframes shuli-sheet {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+:root[data-motion="reduced"] :is(.material-course-selector, .learning-universe-archive) { animation: none; }
+:root[data-motion="reduced"] .question-more > summary::after,
+:root[data-motion="reduced"] .practice-control-chevron { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .question-more > summary::after, .practice-control-chevron { transition: none; }
+}

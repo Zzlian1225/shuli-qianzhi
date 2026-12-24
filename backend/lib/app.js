@@ -1,10 +1,11 @@
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { createHash } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 
 const { buildExBookExport } = require("./exbook");
 const { loadBaseQuestions, mergeQuestions, validateQuestion } = require("./content");
 const { hashPassword, verifyPassword } = require("./password");
+const { prepareDrawings, removeDrawings } = require("./solution-drawings");
 const { JsonStore } = require("./json-store");
 const { createRegistrationInvitations, readAccounts } = require("./registration-invitations");
 const { signSession, verifySession } = require("./session-token");
@@ -71,12 +72,14 @@ function sendError(res, status, message) {
 }
 
 async function readJson(req, maxBytes = 1024 * 1024) {
-  let body = "";
+  const chunks = [];
+  let size = 0;
   for await (const chunk of req) {
-    body += chunk;
-    if (Buffer.byteLength(body) > maxBytes) throw new Error("Request body is too large.");
+    size += chunk.length;
+    if (size > maxBytes) throw new Error("Request body is too large.");
+    chunks.push(chunk);
   }
-  return body ? JSON.parse(body) : {};
+  return size ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
 }
 
 function publicUser(user) {
@@ -1064,6 +1067,18 @@ function createApp(options = {}) {
         return;
       }
 
+      const figureMatch = url.pathname.match(/^\/api\/discussions\/(solution-[\w-]+)\/figures\/([0-3])$/);
+      if (figureMatch && method === "GET") {
+        const user = requireUser(req, res, sessionSecret);
+        if (!user) return;
+        const [, id, index] = figureMatch;
+        const item = store.readStrict("discussions", []).find(entry => entry.id === id);
+        const allowed = item && (user.role === "admin" || item.status === "approved" || item.authorEmail === user.email);
+        const image = allowed && item.figures?.[index] && store.readStrict("solution-art-" + id, [])[index];
+        if (!image) return sendError(res, 404, "插图不可用");
+        return sendJson(res, 200, { image });
+      }
+
       if (method === "GET" && url.pathname === "/api/discussions") {
         const user = requireUser(req, res, sessionSecret);
         if (!user) return;
@@ -1078,18 +1093,20 @@ function createApp(options = {}) {
       if (method === "POST" && url.pathname === "/api/discussions") {
         const user = requireUser(req, res, sessionSecret);
         if (!user) return;
-        const input = await readJson(req);
+        const input = await readJson(req, 6 * 1024 * 1024);
         const content = String(input.content || "").trim();
         if (!input.questionId || content.length < 20) {
           sendError(res, 400, "Question and solution content are required.");
           return;
         }
+        const { metadata, images } = prepareDrawings(input, content);
         const now = new Date().toISOString();
         const discussion = {
-          id: `solution-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          id: `solution-${randomUUID()}`,
           questionId: String(input.questionId),
           title: String(input.title || "一种解法").trim(),
           content,
+          ...metadata,
           authorEmail: user.email,
           authorRole: user.role,
           status: user.role === "admin" ? "approved" : "pending",
@@ -1099,8 +1116,13 @@ function createApp(options = {}) {
           nickname: stableCommunityNickname(user.email),
           replies: [],
         };
-        const next = [discussion, ...store.read("discussions", [])];
-        store.write("discussions", next);
+        const next = [discussion, ...store.readStrict("discussions", [])];
+        if (images.length) store.write("solution-art-" + discussion.id, images);
+        try { store.write("discussions", next); }
+        catch (error) {
+          if (images.length) removeDrawings(store, discussion.id);
+          throw error;
+        }
         sendJson(res, 200, { discussion });
         return;
       }
@@ -1297,6 +1319,7 @@ function createApp(options = {}) {
           "discussions",
           discussions.filter((item) => item.id !== discussionMatch[1]),
         );
+        if (discussions.some(item => item.id === discussionMatch[1] && item.figures)) removeDrawings(store, discussionMatch[1]);
         sendJson(res, 200, { ok: true });
         return;
       }

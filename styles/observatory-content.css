@@ -466,7 +466,6 @@ body[data-reader-width="page"] .obs-reader-frame { width: min(calc(100% - 32px),
 
 @media (max-width: 1200px) {
   .reader-fit-menu > summary { display: grid; }
-  .reader-fit-menu:not([open]) > div { display: none; }
   .reader-fit-menu > div {
     position: absolute;
     z-index: 20;

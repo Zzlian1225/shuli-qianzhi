@@ -782,3 +782,43 @@ test("admin export audit order matches ExBook payload order", async () => {
     },
   );
 });
+
+test("drawings follow solution visibility without exposing scenes or inline images in the feed", async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "shuli-art-"));
+  await withServer({
+    dataDir, contentDir: makeFixtureContent(), sessionSecret: "test-secret-with-enough-length",
+    adminEmail: "admin@example.com", adminPassword: "admin-demo",
+  }, async baseUrl => {
+    const admin = (await loginAdmin(baseUrl)).body.token;
+    const author = (await createIssuedAccount(baseUrl)).body.token;
+    const viewer = (await createIssuedAccount(baseUrl, "viewer@example.com")).body.token;
+    const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+    const parts = ["以两段曲线在原点附近的走势为例，", "结合图形可知左右极限不同。"];
+    const figures = [{caption:"原点附近", image, scene:"private-draft"}];
+    const body = {questionId:"base-1", content:parts.join("\n\n"), parts, figures};
+    const post = changes => request(baseUrl, "/api/discussions", {method:"POST",token:author, body:{...body,...changes}});
+    for (const invalid of ["https://example.com/p.png", "data:image/svg+xml;base64,AA==", image.slice(0,-8), image+"A".repeat(1400000)]) {
+      assert.equal((await post({figures:[{image:invalid,caption:""}]})).response.status,400);
+    }
+    assert.equal((await post({parts:["wrong",""]})).response.status,400);
+    const created = await post({});
+    assert.equal(created.response.status, 200);
+    const id = created.body.discussion.id;
+    const url = "/api/discussions/" + id;
+    const fetchFigure = token => request(baseUrl,url+"/figures/0",{token});
+    const review = status => request(baseUrl,url,{token:admin,method:"PATCH",body:{status}});
+    const feed = (await request(baseUrl, "/api/discussions",{token:author})).body;
+    assert.deepEqual(feed.discussions[0].figures,[{caption:"原点附近"}]);
+    assert.deepEqual(feed.discussions[0].parts,parts);
+    assert.equal((await fetchFigure(author)).body.image,image);
+    assert.equal((await fetchFigure(admin)).body.image,image);
+    assert.equal((await fetchFigure(viewer)).response.status,404);
+    await review("approved");
+    assert.equal((await fetchFigure(viewer)).body.image,image);
+    await review("rejected");
+    assert.equal((await fetchFigure(viewer)).response.status,404);
+    await request(baseUrl,url,{token:admin,method:"DELETE"});
+    assert.equal((await fetchFigure(author)).response.status,404);
+    assert.equal(fs.existsSync(path.join(dataDir,"solution-art-"+id+".json")),false);
+  });
+});

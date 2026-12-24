@@ -378,6 +378,7 @@ function loadSession() {
 }
 
 function saveSession(user) {
+  if (state.user?.email !== user?.email) globalThis.ShuliSolutions?.clear();
   state.user = user;
   if (user) {
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
@@ -440,9 +441,8 @@ function loadDiscussions() {
 }
 
 function saveDiscussions(nextDiscussions = state.discussions) {
+  if (!USE_API) localStorage.setItem(DISCUSSIONS_KEY, JSON.stringify(nextDiscussions));
   state.discussions = nextDiscussions;
-  if (USE_API) return;
-  localStorage.setItem(DISCUSSIONS_KEY, JSON.stringify(state.discussions));
 }
 
 async function loadBuiltinMaterialCatalog() {
@@ -567,12 +567,7 @@ function countPendingSolutions() {
 }
 
 function renderSolutionBody(content) {
-  return renderMathHtml(
-    String(content ?? "")
-      .split(/\n{2,}/)
-      .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br />")}</p>`)
-      .join(""),
-  );
+  return content ? `<div class="solution-text">${renderMathHtml(content)}</div>` : "";
 }
 
 function normalizeMathBreaks(value) {
@@ -584,7 +579,9 @@ function normalizeMathBreaks(value) {
 }
 
 function normalizeTexComparators(value) {
+  // sanitizeHtml serializes text nodes. Restore TeX column separators before the final HTML escape.
   return String(value ?? "")
+    .replace(/&(?:amp;)+(?:#0*38;|#x0*26;)?|&(?:#0*38;|#x0*26;)/gi, "&")
     .replace(/&lt;/gi, "\\lt ")
     .replace(/&gt;/gi, "\\gt ")
     .replace(/(^|[^\\])</g, "$1\\lt ")
@@ -635,12 +632,22 @@ function typesetMath(root, allowFallback = false) {
   if (allowFallback && window.renderMathFallback) window.renderMathFallback(root);
 }
 
+const mathJobs = new WeakMap();
 function scheduleMathTypeset(root) {
   if (!root) return;
-  typesetMath(root);
-  window.setTimeout(() => typesetMath(root), 500);
-  window.setTimeout(() => typesetMath(root), 1800);
-  window.setTimeout(() => typesetMath(root, true), 5200);
+  clearTimeout(mathJobs.get(root));
+  const run = (attempt = 0) => {
+    if (!root.isConnected) return;
+    // Only retry while the runtime is loading. Typesetting the same MathJax
+    // output again can create duplicate, nested tables in multi-line answers.
+    if (window.typesetSiteMath || window.MathJax?.typesetPromise || attempt === 3) {
+      mathJobs.delete(root);
+      typesetMath(root, true);
+    } else {
+      mathJobs.set(root, setTimeout(() => run(attempt + 1), [500, 1300, 3400][attempt]));
+    }
+  };
+  run();
 }
 
 function sanitizeHtml(value) {
@@ -1537,6 +1544,7 @@ function updateQuestionStatus(message) {
 }
 
 function announceQuestionStatus(event) {
+  if (event.result === "correct") courierController?.celebrate?.();
   const message = window.ShuliExperience?.practiceStatusMessage?.(event) || "";
   if (message) updateQuestionStatus(message);
 }
@@ -1728,7 +1736,7 @@ function renderQuestion() {
   const feedbackTone = saved?.reviewed ? "neutral" : saved?.correct ? "correct" : "wrong";
   const approvedSolutionCount = countApprovedSolutions(question.id);
   const ownPendingCount = state.discussions.filter(
-    (item) => item.questionId === question.id && item.authorEmail === state.user?.email && item.status === "pending",
+    (item) => item.questionId === question.id && (item.isMine || item.authorEmail === state.user?.email) && item.status === "pending",
   ).length;
   const knowledgePoints = Array.isArray(question.knowledgePoints) ? question.knowledgePoints.filter(Boolean) : [];
   const visibleKnowledgePoints = knowledgePoints.slice(0, 3);
@@ -1813,16 +1821,21 @@ function renderQuestion() {
     <div id="solutionSubmitBox" class="solution-submit" hidden>
       <div>
         <h3>提交你的解法</h3>
-        <p>可以写另一种证明、计算路线、易错提醒或更清楚的讲解。提交后先进入待审核，站长公开后会显示在讨论区。</p>
+        <p>在光标处插入绘图，图文一同送审。正文至少 20 字。</p>
       </div>
       <label>
         解法标题
         <input id="solutionTitleInput" type="text" maxlength="80" placeholder="例如：用夹逼定理的一种更短做法" />
       </label>
-      <label>
-        解法内容
-        <textarea id="solutionContentInput" rows="7" placeholder="写下完整思路、关键步骤和结论。支持普通文本换行。"></textarea>
-      </label>
+      <div class="solution-toolbar">
+        <label for="solutionContentInput">解法内容</label>
+        <button type="button" class="button ghost small" data-illustrate>插入绘图</button>
+        <button type="button" class="button ghost small" data-preview aria-pressed="false">预览解法</button>
+      </div>
+      <div class="solution-blocks">
+        <textarea id="solutionContentInput" rows="6" placeholder="写下思路与推导…"></textarea>
+      </div>
+      <div class="solution-preview" hidden></div>
       <div class="card-actions">
         <button id="submitSolutionBtn" class="button primary small" type="button">提交待审核</button>
         <button id="cancelSolutionBtn" class="button ghost small" type="button">收起</button>
@@ -1860,6 +1873,7 @@ function renderQuestion() {
   document.querySelector("#checkBtn").addEventListener("click", () => checkAnswer(question));
   document.querySelector("#solutionToggleBtn").addEventListener("click", () => toggleSolutionSubmit());
   document.querySelector("#viewDiscussionBtn").addEventListener("click", () => jumpToDiscussion(question.id));
+  globalThis.ShuliSolutions?.bind(document.querySelector("#solutionSubmitBox"), question.id, renderSolutionBody, escapeHtml, scheduleMathTypeset);
   document.querySelector("#submitSolutionBtn").addEventListener("click", () => submitSolution(question));
   document.querySelector("#cancelSolutionBtn").addEventListener("click", () => toggleSolutionSubmit(false));
   document.querySelector("#nextBtn").addEventListener("click", goNext);
@@ -1972,7 +1986,9 @@ function toggleSolutionSubmit(forceOpen) {
   const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : box.hidden;
   box.hidden = !shouldOpen;
   if (shouldOpen) {
-    window.setTimeout(() => document.querySelector("#solutionTitleInput")?.focus(), 30);
+    document.querySelector("#solutionTitleInput")?.focus();
+  } else {
+    document.querySelector(".question-more > summary")?.focus({preventScroll:true});
   }
 }
 
@@ -1986,7 +2002,9 @@ async function submitSolution(question) {
   const contentInput = document.querySelector("#solutionContentInput");
   const status = document.querySelector("#solutionStatus");
   const title = titleInput.value.trim() || `${question.chapter}的一种解法`;
-  const content = contentInput.value.trim();
+  const editor = globalThis.ShuliSolutions?.controller(document.querySelector("#solutionSubmitBox"));
+  const submission = editor?.read() || { content: contentInput.value.trim() };
+  const { content } = submission;
 
   if (content.length < 20) {
     status.textContent = "解法内容至少写 20 个字，方便站长判断是否适合公开。";
@@ -1994,16 +2012,20 @@ async function submitSolution(question) {
     return;
   }
 
+  const box = document.querySelector("#solutionSubmitBox");
+  if (box.inert) return;
   if (USE_API) {
+    box.inert = true;
     try {
       const result = await apiRequest("/api/discussions", {
         method: "POST",
         body: {
           questionId: question.id,
           title,
-          content,
+          ...submission,
         },
       });
+      editor?.reset();
       titleInput.value = "";
       contentInput.value = "";
       status.dataset.type = "success";
@@ -2015,6 +2037,8 @@ async function submitSolution(question) {
     } catch (error) {
       status.dataset.type = "error";
       status.textContent = error.message || "提交失败，请稍后再试。";
+    } finally {
+      box.inert = false;
     }
     return;
   }
@@ -2024,7 +2048,7 @@ async function submitSolution(question) {
     id: `solution-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     questionId: question.id,
     title,
-    content,
+    ...submission,
     authorEmail: state.user.email,
     authorRole: currentRole(),
     status: isAdmin() ? "approved" : "pending",
@@ -2033,7 +2057,13 @@ async function submitSolution(question) {
     reviewerEmail: isAdmin() ? state.user.email : null,
   };
 
-  saveDiscussions([entry, ...state.discussions]);
+  try { saveDiscussions([entry, ...state.discussions]); }
+  catch {
+    status.dataset.type = "error";
+    status.textContent = "本机存储空间不足，草稿仍在，请减少插图后重试。";
+    return;
+  }
+  editor?.reset();
   titleInput.value = "";
   contentInput.value = "";
   status.dataset.type = "success";
@@ -3162,6 +3192,7 @@ function getVisibleDiscussions() {
       const haystack = [
         item.title,
         item.content,
+        item.figures?.map(figure => figure.caption).join(" "),
         item.nickname,
         item.status,
         question?.course,
@@ -3209,16 +3240,16 @@ function renderDiscussionCard(item) {
       <details class="discussion-entry" ${rowUi.open ? "open" : ""}>
         <summary class="discussion-row">
           <span><h2>${escapeHtml(item.title)}</h2><span class="post-meta">${escapeHtml(question?.course || "题目讨论")} · ${escapeHtml(nickname)} · ${formatDateTime(item.createdAt)}</span><span class="topic-preview">${escapeHtml(plainText(item.content).slice(0, 100))}</span></span>
-          <span class="bounty-row-status"><span class="discussion-status">${discussionStatusLabel(item.status)}</span><span>${replies.length} 条回复 · 展开</span></span>
+          <span class="bounty-row-status"><span class="discussion-status">${discussionStatusLabel(item.status)}</span><span>${item.figures?.length ? item.figures.length + " 幅图 · " : ""}${replies.length} 条回复 · 展开</span></span>
         </summary>
       <div class="discussion-detail">
       <div class="discussion-question">
         <strong>对应题目</strong>
         <p>${escapeHtml(plainText(question?.stem || "题目已不存在").slice(0, 180))}</p>
       </div>
-      <div class="discussion-solution">${renderSolutionBody(item.content)}</div>
+      <div class="discussion-solution">${globalThis.ShuliSolutions?.render(item, renderSolutionBody, escapeHtml) ?? renderSolutionBody(item.content)}</div>
       <div class="card-actions">
-        <button class="button ghost small" type="button" data-discussion-open-question="${item.questionId}">去刷这道题</button>
+        <button class="button ghost small" type="button" data-discussion-open-question="${escapeAttribute(item.questionId)}">去刷这道题</button>
         <span class="review-meta">${replies.length} 条回复</span>
       </div>
       <section class="discussion-replies" aria-label="讨论回复">
@@ -3342,6 +3373,7 @@ function renderDiscussion() {
   document.querySelectorAll("[data-discussion-reply-form]").forEach((form) => {
     form.addEventListener("submit", submitDiscussionReply);
   });
+  globalThis.ShuliSolutions?.loadFigures(els.discussionList, apiRequest);
   scheduleMathTypeset(els.discussionList);
 }
 
@@ -5125,6 +5157,17 @@ function setupEvents() {
   });
   if (els.practiceControlToggle) els.practiceControlToggle.setAttribute("aria-expanded", "false");
   if (els.practiceControlPanel) els.practiceControlPanel.hidden = true;
+  function closePracticeMenu() {
+    if (!els.practiceControlPanel || els.practiceControlPanel.hidden) return;
+    els.practiceControlPanel.hidden = true;
+    els.practiceControlToggle?.setAttribute("aria-expanded", "false");
+  }
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("[data-practice-control]")) closePracticeMenu();
+  });
+  document.addEventListener("focusin", event => {
+    if (!event.target.closest("[data-practice-control]")) closePracticeMenu();
+  });
   els.practiceControlToggle?.addEventListener("click", () => {
     if (!els.practiceControlPanel) return;
     const expanded = els.practiceControlToggle.getAttribute("aria-expanded") === "true";

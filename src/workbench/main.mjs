@@ -3,7 +3,7 @@ import { createSpatialEditor } from './spatial-editor.mjs';
 import { createPlotEditor } from './plot-editor.mjs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { Excalidraw, CaptureUpdateAction, convertToExcalidrawElements, getCommonBounds, viewportCoordsToSceneCoords, newElementWith, restore } from '@excalidraw/excalidraw';
+import { Excalidraw, exportToCanvas, CaptureUpdateAction, convertToExcalidrawElements, getCommonBounds, viewportCoordsToSceneCoords, newElementWith, restore } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { MAX_BOARD_BYTES, exportScene, normalizeScene, readWorkspaceOwner, safeSourceHref, sceneFingerprint } from './scene.mjs';
 import { createWorkbenchStorage } from './storage.mjs';
@@ -12,11 +12,16 @@ import { readLocalClips } from './clips.mjs';
 import { createSharedProjectsClient, createSharedSceneState, sharedSceneFingerprint, selectProjectCache, protectRemoteRead } from './shared-projects.mjs';
 
 const $ = (selector) => document.querySelector(selector);
-const query = new URLSearchParams(location.search);
+const forSolution = window.frameElement?.hasAttribute('data-solution-frame') && new URLSearchParams(location.search).get('solution') === '1';
+const query = new URLSearchParams(forSolution ? 'create=1' : location.search);
 const uid = (prefix) => `${prefix}-${crypto.randomUUID()}`;
 const root = $('#workbench');
 const title = $('#workbenchTitle');
 const status = $('#workbenchSaveStatus');
+if (forSolution) {
+  root.dataset.solution = 'true';
+  document.querySelector('[data-workbench-panel=math]').textContent = '数学绘图';
+}
 const plotEditor = createPlotEditor();
 const spatialEditor = createSpatialEditor({ commit:commitSpatial, backToFunction:()=>plotEditor.update() });
 const readSession = () => { try { return JSON.parse(localStorage.getItem('mathStudySession') || 'null'); } catch { return null; } };
@@ -89,7 +94,30 @@ function sceneSnapshot() {
   return normalizeScene(api ? { elements: api.getSceneElementsIncludingDeleted(), appState: api.getAppState(), files: api.getFiles() } : currentScene);
 }
 
+// A temporary, isolated canvas. Only a flattened PNG crosses the submission boundary.
+async function exportIllustration() {
+  if (!api || !checkOwner()) throw new Error('画布尚未就绪或账号已切换。');
+  if (panel === 'math') throw new Error('请先把数学图形插入画布，或关闭绘图面板。');
+  const scene = sceneSnapshot();
+  scene.elements = scene.elements.filter(element => !element.isDeleted);
+  if (!scene.elements.length) throw new Error('请先在画布上绘图。');
+  const used = new Set(scene.elements.map(element => element.fileId).filter(Boolean));
+  scene.files = Object.fromEntries(Object.entries(scene.files).filter(([key]) => used.has(key)));
+  if ([...used].some(id => !scene.files[id])) throw new Error('有图片尚未加载完成，请稍后重试。');
+  for (const maxWidthOrHeight of [1200, 900, 600]) {
+    const canvas = await exportToCanvas({
+      elements: scene.elements, files: scene.files,
+      appState: { ...scene.appState, exportBackground: true, viewBackgroundColor: '#ffffff', exportWithDarkMode: false },
+      maxWidthOrHeight, exportPadding: 24,
+    });
+    const image = canvas.toDataURL('image/png');
+    if (image.startsWith('data:image/png;base64,') && image.length <= 1398000) return { image, scene };
+  }
+  throw new Error('图形过大，请拆成两幅插图。');
+}
+
 async function saveNow() {
+  if (forSolution) { dirty = false; return checkOwner(); }
   clearTimeout(saveTimer);
   if (!checkOwner() || !storage) return false;
   if (saving) { await saving; return dirty ? saveNow() : true; }
@@ -128,7 +156,7 @@ function scheduleSave() {
 }
 
 function sceneChanged(elements, appState, files) {
-  if (replacing || blocked) return;
+  if (forSolution || replacing || blocked) return;
   currentScene = { elements, appState, files };
   try {
     const fingerprint = sceneFingerprint(currentScene, title.value.trim() || '未命名画板');
@@ -168,7 +196,7 @@ function applyScene(record) {
   editingFunctionId = null;
   title.readOnly = Boolean(record.sharedProject);
   status.textContent = record.revision ? '已保存到本机' : '等待本机保存';
-  setBoardUrl();
+  if (!forSolution) setBoardUrl();
   replacing = false;
 }
 
@@ -811,7 +839,7 @@ function bindEvents() {
   });
   window.addEventListener('storage', (event) => { if (event.key === 'mathStudySession') checkOwner(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void saveNow(); else checkOwner(); });
-  window.addEventListener('beforeunload', (event) => { if (dirty && !blocked) { event.preventDefault(); event.returnValue = ''; } });
+  window.addEventListener('beforeunload', (event) => { if (!forSolution && dirty && !blocked) { event.preventDefault(); event.returnValue = ''; } });
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveNow(); }
     if (event.key === 'Escape' && panel) { closePanel(); api?.setActiveTool({ type: 'selection' }); }
@@ -821,7 +849,7 @@ function bindEvents() {
 async function start() {
   const config = window.SHULI_SITE_CONFIG || {};
   sharedClient = createSharedProjectsClient({ useApi: config.useApi === true, apiBase: config.apiBase || '', getSession: readSession });
-  storage = await createWorkbenchStorage({ ownerId: owner });
+  if (!forSolution) storage = await createWorkbenchStorage({ ownerId: owner });
   const requestedId = query.get('board');
   const projectId = query.get('project');
   const requested = requestedId && !projectId ? await storage.load(requestedId) : null;
@@ -831,7 +859,7 @@ async function start() {
     : requested || (recent ? await storage.load(recent.id) : null);
   if (!checkOwner()) return;
   if (requestedId && !projectId && !requested) notice('当前账号没有此本机画板，已为你打开新的画板。');
-  applyScene(loaded || { id: uid('board'), title: '未命名画板', scene: emptyScene(), revision: 0 });
+  applyScene(loaded || { id: uid('board'), title: '未命名画板', scene: forSolution && window.frameElement.solutionScene || emptyScene(), revision: 0 });
   if (projectId && !loaded) {
     const url = new URL(location.href);
     url.searchParams.set('project', projectId);
@@ -840,6 +868,11 @@ async function start() {
   }
   const ready = (instance) => {
     api = instance; root.dataset.ready = 'true';
+    if (forSolution) {
+      if (currentScene.elements.length) requestAnimationFrame(() => api.scrollToContent(api.getSceneElements(), { fitToContent: true, animate: false }));
+      window.frameElement.dispatchEvent(new Event('solution-ready'));
+      return;
+    }
     const projectId = query.get('project') || loaded?.sharedProject?.id;
     if (!loaded && !query.get('project')) { dirty = true; scheduleSave(); }
     if (query.get('panel') === 'materials' || query.get('clip')) void openPanel('materials');
@@ -862,7 +895,7 @@ async function start() {
     UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false } },
   }));
   bindEvents();
-  window.ShuliWorkbench = Object.freeze({ snapshot: sceneSnapshot, save: saveNow, currentBoard: () => ({ id: board.id, title: board.title, revision: board.revision }), selectedElements: () => api?.getSceneElements().filter((element) => api.getAppState().selectedElementIds?.[element.id]) || [] });
+  window.ShuliWorkbench = Object.freeze({ ...(forSolution ? { exportIllustration } : {}), snapshot: sceneSnapshot, save: saveNow, currentBoard: () => ({ id: board.id, title: board.title, revision: board.revision }), selectedElements: () => api?.getSceneElements().filter((element) => api.getAppState().selectedElementIds?.[element.id]) || [] });
 }
 
 start().catch((error) => {

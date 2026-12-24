@@ -219,6 +219,28 @@
     let currentAnchor = null;
     let currentLayout = null;
 
+    // The still portrait remains visible until the transparent atlas is decoded.
+    const atlas = host.querySelector("[data-yaoguang-actions]");
+    const motionQuery = globalScope.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let actionTimer;
+    let actionTicket = 0;
+    function stopAction() {
+      ++actionTicket;
+      globalScope.clearTimeout?.(actionTimer);
+      delete host.dataset.pose;
+    }
+    async function perform(action) {
+      stopAction();
+      if (!atlas || motionQuery?.matches || host.ownerDocument?.documentElement?.dataset.motion === "reduced") return;
+      const ticket = actionTicket;
+      try { await atlas.decode(); } catch { return; }
+      if (ticket !== actionTicket || moved || !host.isConnected) return;
+      host.dataset.pose = action;
+      actionTimer = globalScope.setTimeout(stopAction, { turn: 740, sword: 920, flowers: 1350 }[action]);
+    }
+    globalScope.document?.addEventListener("shuli:motionchange", stopAction);
+    motionQuery?.addEventListener?.("change", stopAction);
+
     function viewportModel() {
       return {
         width: globalScope.innerWidth,
@@ -337,6 +359,7 @@
       host.classList.remove("is-timer-complete");
       if (visual.celebrate && previousState !== "completed") {
         host.classList.add("is-timer-complete");
+        void perform("flowers");
         globalScope.clearTimeout?.(celebrationTimer);
         celebrationTimer = globalScope.setTimeout?.(() => host.classList.remove("is-timer-complete"), 1_700);
       }
@@ -399,11 +422,7 @@
         moved = false;
         return;
       }
-      host.classList.remove("is-greeting");
-      globalScope.requestAnimationFrame?.(() => {
-        host.classList.add("is-greeting");
-        globalScope.setTimeout?.(() => host.classList.remove("is-greeting"), 620);
-      });
+      void perform(open || host.hasAttribute("data-active-cabin") ? "sword" : "turn");
       if (host.hasAttribute("data-active-cabin")) {
         dismissCabin({ restoreFocus: true });
         return;
@@ -449,6 +468,7 @@
       const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
       if (distance < 6 && !moved) return;
       moved = true;
+      stopAction();
       toggle.removeAttribute("data-motion-active");
       setOpen(false);
       dismissCabin();
@@ -516,6 +536,7 @@
       setRoute,
       setPosition,
       setFocusState,
+      celebrate: () => perform("flowers"),
       snapshot: () => Object.freeze({ anchor: Object.freeze({ ...currentAnchor }), layout: currentLayout, open, route }),
       activate,
       close(closeOptions = {}) {
@@ -523,6 +544,9 @@
         dismissCabin(closeOptions);
       },
       destroy() {
+        stopAction();
+        globalScope.document?.removeEventListener("shuli:motionchange", stopAction);
+        motionQuery?.removeEventListener?.("change", stopAction);
         globalScope.removeEventListener("resize", handleResize);
         globalScope.removeEventListener("shuli:focus-state", handleFocusState);
         globalScope.clearTimeout?.(celebrationTimer);

@@ -300,6 +300,12 @@
 }
 
 .courier-tool:not(.is-open) .courier-satellite-ring { visibility: hidden; }
+.courier-tool:not(.is-open) .courier-satellite-ring button { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .courier-tool:not(.is-open) .courier-satellite-ring {
+    transition: visibility 0s linear 150ms;
+  }
+}
 
 .courier-satellite-ring button::before {
   content: "";
@@ -420,7 +426,7 @@
   text-align: left;
 }
 
-.courier-tool.is-timer-complete .courier-rocket-button {
+.courier-tool.is-timer-complete:not([data-pose]) .courier-rocket-button {
   animation: yaoguang-arrival 1.1s cubic-bezier(.2,.8,.2,1) 1;
 }
 
@@ -679,4 +685,63 @@
 :root[data-motion="reduced"] .yaoguang-response,
 :root[data-motion="reduced"] .pixel-hourglass-stream {
   animation: none;
+}
+
+/* Four individually drawn poses per action. Keep the menu, timer and hit area fixed. */
+.yaoguang-action-strip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  width: 122%;
+  aspect-ratio: 1;
+  left: -11%;
+  top: 0;
+  overflow: hidden;
+  visibility: hidden;
+  mask-image: radial-gradient(ellipse 52% 62% at center, #000 72%, transparent);
+}
+.yaoguang-action-strip img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 400%;
+  max-width: none;
+  height: 300%;
+  user-select: none;
+}
+.courier-timer-badge { z-index: 3; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .courier-tool[data-pose] {
+    & .yaoguang-companion-art { visibility: hidden; }
+    & .yaoguang-action-strip { visibility: visible; animation: yaoguang-step var(--pose-time) ease-in-out both; }
+    & .yaoguang-action-strip img { animation: yaoguang-poses var(--pose-time) step-end both; }
+    &[data-menu-direction="left"] .yaoguang-action-strip { scale: -1 1; }
+    &[data-pose="turn"] { --pose-time: 740ms; --row: 0%; }
+    &[data-pose="sword"] { --pose-time: 920ms; --row: -33.333333%; }
+    &[data-pose="flowers"] { --pose-time: 1350ms; --row: -66.666667%; }
+    &[data-pose="sword"] .yaoguang-action-strip::after {
+      content: "";
+      position: absolute;
+      inset: 6% -1% 8% 8%;
+      border-radius: 50%;
+      border-right: 2px solid #bbfff5;
+      filter: drop-shadow(0 0 3px #5ddccb);
+      animation: yaoguang-arc 920ms ease-out both;
+    }
+  }
+}
+@keyframes yaoguang-poses {
+  0% { transform: translate(0, var(--row)); }
+  20% { transform: translate(-25%, var(--row)); }
+  41% { transform: translate(-50%, var(--row)); }
+  71%, 100% { transform: translate(-75%, var(--row)); }
+}
+@keyframes yaoguang-step {
+  0%, 100% { translate: 0 0; }
+  38% { translate: 0 -6px; }
+  62% { translate: 0 -3px; }
+}
+@keyframes yaoguang-arc {
+  0%, 25% { transform: rotate(-72deg); opacity: 0; }
+  47% { opacity: 1; }
+  73%, 100% { transform: rotate(66deg); opacity: 0; }
 }

@@ -94,3 +94,26 @@
   .obs-practice-stage .question-stem { margin-top:.8rem; font-size:.98rem; }
   .obs-practice-stage .question-actions { position:static; flex-wrap:wrap; padding:0; border:0; background:none; backdrop-filter:none; }
 }
+
+/* Let anchored menus clear the question card, even on short questions. */
+.obs-practice-stage .question-panel { overflow: visible; }
+.obs-practice-stage .question-more > summary {
+  min-height: 38px;
+  padding: .5rem .85rem;
+  font-size: .82rem;
+  font-weight: 600;
+  border-color: var(--shuli-border);
+  color: var(--shuli-accent);
+  background: var(--shuli-surface-strong);
+}
+.obs-practice-stage .question-more > summary:is(:hover,:focus-visible),
+.obs-practice-stage .question-more[open] > summary { background: var(--shuli-accent-soft); }
+.obs-practice-stage .question-more-menu, .obs-practice-stage .knowledge-more > div {
+  border-color: var(--shuli-border);
+  background: var(--shuli-surface-strong);
+  box-shadow: var(--shuli-shadow-floating);
+  translate: var(--menu-shift, 0px) 0;
+}
+.obs-practice-stage .question-more-menu .button { background: none; color: var(--shuli-text); }
+.obs-practice-stage .question-more-menu .button:is(:hover,:focus-visible) { background: var(--shuli-accent-soft); }
+.obs-practice-stage .question-more[data-below] .question-more-menu { top: calc(100% + .5rem); bottom: auto; }

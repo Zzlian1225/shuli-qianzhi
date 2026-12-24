@@ -124,6 +124,36 @@
       });
     }) : null;
 
+    // Delegated because a new question replaces the entire actions row.
+    const menuSelector = "details.question-more, details.knowledge-more, details.reader-fit-menu, details.magic-selection-more";
+    function dismissMenus(event) {
+      if (event.type === "keydown" && event.key !== "Escape") return;
+      for (const menu of documentRef.querySelectorAll(menuSelector)) {
+        if (!menu.open || (menu.classList.contains("reader-fit-menu") && !documentRef.defaultView.matchMedia("(max-width: 1200px)").matches)) continue;
+        const escape = event.type === "keydown";
+        const choose = event.type === "click" && event.target.closest("button") && menu.contains(event.target);
+        if (!escape && !choose && menu.contains(event.target)) continue;
+        menu.open = false;
+        if (escape || (choose && menu.contains(documentRef.activeElement))) menu.querySelector("summary")?.focus({preventScroll:true});
+      }
+    }
+    function positionMenu(event) {
+      const menu = event.target;
+      if (!menu.open || !menu.matches?.("details.question-more, details.knowledge-more")) return;
+      const popup = menu.querySelector(":scope > div");
+      const anchor = menu.querySelector("summary").getBoundingClientRect();
+      const viewport = documentRef.documentElement;
+      if (menu.classList.contains("question-more")) {
+        menu.toggleAttribute("data-below", anchor.top < popup.offsetHeight + 16 && viewport.clientHeight - anchor.bottom > anchor.top);
+      }
+      const left = anchor.left + popup.offsetLeft;
+      const shift = Math.max(10 - left, Math.min(0, viewport.clientWidth - 10 - left - popup.offsetWidth));
+      popup.style.setProperty("--menu-shift", shift + "px");
+    }
+    const dismissalEvents = ["pointerdown", "focusin", "click", "keydown"];
+    for (const name of dismissalEvents) documentRef.addEventListener(name, dismissMenus);
+    documentRef.addEventListener("toggle", positionMenu, true);
+
     documentRef.addEventListener("pointerover", onPointerOver, true);
     documentRef.addEventListener("pointerdown", onPointerDown, true);
     documentRef.addEventListener("click", onClick, true);
@@ -138,6 +168,8 @@
         documentRef.removeEventListener("pointerdown", onPointerDown, true);
         documentRef.removeEventListener("click", onClick, true);
         documentRef.removeEventListener("shuli:motion", onMotionEvent, true);
+        for (const name of dismissalEvents) documentRef.removeEventListener(name, dismissMenus);
+        documentRef.removeEventListener("toggle", positionMenu, true);
         observer?.disconnect();
         cleanupTimers.forEach((timer) => clearTimer(timer));
         cleanupTimers.clear();
