@@ -21,6 +21,17 @@
       <a class="workbench-brand" href="./index.html#map" aria-label="返回学习宇宙"><span aria-hidden="true">✦</span><span>笔记工作台</span></a>
       <label class="workbench-title"><span class="sr-only">画板标题</span><input id="workbenchTitle" value="未命名画板" maxlength="160" aria-label="画板标题"></label>
       <div class="workbench-save"><span id="workbenchSaveStatus" role="status" aria-live="polite">正在打开画布…</span><button id="workbenchSave" type="button" title="保存 Ctrl+S">保存</button></div>
+      <div class="workbench-appearance">
+        <button type="button" data-workbench-panel="paper" aria-controls="workbenchPaper" aria-expanded="false" title="画纸板式与颜色">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></svg>画纸
+        </button>
+        <button id="workbenchTheme" type="button" data-theme-toggle aria-label="切换深色模式" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none" aria-hidden="true">
+            <path class="wb-moon" d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7Z"/>
+            <g class="wb-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></g>
+          </svg><span data-theme-label>深色</span>
+        </button>
+      </div>
       <nav class="workbench-actions" aria-label="工作台操作">
         <button type="button" data-workbench-panel="boards" aria-controls="workbenchBoards" aria-expanded="false">我的画板</button>
         <button type="button" data-workbench-panel="materials" aria-controls="workbenchMaterials" aria-expanded="false">裁片素材</button>
@@ -33,6 +44,26 @@
     <div id="workbenchNotice" class="workbench-notice" hidden><span id="workbenchNoticeText" role="alert"></span><button id="workbenchSaveCopy" type="button" hidden>另存为新画板</button><button id="workbenchReload" type="button" hidden>重新打开</button><button id="workbenchNoticeDismiss" type="button" aria-label="关闭提示">×</button></div>
     <section class="workbench-stage" aria-label="绘图与笔记">
       <div id="workbenchCanvas" class="workbench-canvas" aria-label="Excalidraw 无限画布" tabindex="-1"><p class="workbench-loading">正在准备绘图工具…</p></div>
+      <aside id="workbenchPaper" class="workbench-panel wb-paper" aria-labelledby="workbenchPaperHeading" hidden>
+        <header><h1 id="workbenchPaperHeading">画纸设置</h1><button data-close-panel type="button" aria-label="关闭画纸设置">×</button></header>
+        <fieldset id="paperOptions">
+          <legend>板式</legend>
+          <div class="wb-layouts" id="paperLayouts"></div>
+          <fieldset id="paperSpacing">
+            <legend>间距</legend>
+            <div class="wb-segment">
+              <button type="button" data-spacing="16">紧凑</button><button type="button" data-spacing="24">标准</button><button type="button" data-spacing="36">宽松</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>纸色</legend>
+            <div class="wb-swatches" id="paperSwatches"></div>
+            <label class="wb-custom"><input id="paperColor" type="color" aria-label="自定义纸色">自定义颜色<output id="paperHex" for="paperColor"></output></label>
+          </fieldset>
+          <div class="wb-paper-actions"><button type="button" id="paperReset">恢复默认</button><button type="button" data-close-panel class="workbench-primary">完成</button></div>
+        </fieldset>
+        <p id="paperHint" class="workbench-note"></p>
+      </aside>
       <aside id="workbenchBoards" class="workbench-panel" aria-labelledby="workbenchBoardsHeading" hidden>
         <header><h1 id="workbenchBoardsHeading">我的画板</h1><button data-close-panel type="button" aria-label="关闭画板列表">×</button></header>
         <p id="workbenchOwner" class="workbench-muted"></p>
@@ -240,7 +271,7 @@
         </div>
       </aside>
     </section>
-    <footer class="workbench-footer"><span>Excalidraw · 无限画布</span><button id="editMathSelection" type="button" hidden>编辑图形</button><span id="workbenchSelectionStatus">空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销</span><a href="./source.html">源码与许可</a></footer>
+    <footer class="workbench-footer"><span>Excalidraw · 无限画布</span><button id="editMathSelection" type="button" hidden>编辑图形</button><span id="workbenchSelectionStatus">按住 Ctrl 拖动对齐 · 空格平移 · Ctrl+滚轮缩放</span><a href="./source.html">源码与许可</a></footer>
   </main>
   <script type="module" src="./src/workbench/main.mjs"></script>
 </body>

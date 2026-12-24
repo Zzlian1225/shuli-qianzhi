@@ -1,14 +1,20 @@
-# 数理千知 · Shuli Qianzhi
+![数理千知 · 面向高校学生的数学学习与知识协作平台](docs/images/shuli.svg)
 
-**一个面向大学数学自学和小组研讨的开源平台。** 从课程资料里找到一段推导，选中有疑问的句子，画图验证，再把解法留给下一位读到这里的人。
+[访问网站](https://shuliqianzhi.cn/) · [免登录试画](https://shuliqianzhi.cn/workspace.html?create=1) · [图文使用指南](docs/guide.md) · [系统架构](#系统架构) · [本地运行](#本地运行) · [问题反馈](https://github.com/Zzlian1225/shuli-qianzhi/issues/new) · [参与共建](#参与和许可) · [English](docs/README.en.md)
 
-[访问网站](https://shuliqianzhi.cn/) · [免登录试画](https://shuliqianzhi.cn/workspace.html?create=1) · [图文使用指南](docs/guide.md) · [系统架构](#系统架构) · [本地运行](#本地运行) · [English](docs/README.en.md)
+同学们可以按课程查找讲义与习题，在原文旁提问，一起编辑数学图形、验证推导，并将解法留给后续学习者。
 
-我最初做数理千知，是为了整理散落在文件夹、Obsidian 笔记和题库里的数学资料。复习时我常常记得一个结论，却找不到当初写下它的那一页。和同学讨论时，一张截图还得配上书名、章节和一长段解释。
+`JavaScript`　`Node.js`　`Excalidraw`　`PDF.js`　`Docker`
 
-因此，数理千知让**资料有出处、图形能修改、讨论能回到原文**。复习时可以从学科目录寻找讲义，也可以从一段批注或一张裁片回到当时的推导。
+[![开源版资料库，在高等数学课程中搜索“割线”，找到《割线如何变成切线》](docs/images/archive.png)](docs/images/archive.png)
 
-[![数理千知的六项学习任务、浏览器应用与服务端结构](docs/images/system.svg)](docs/architecture.md)
+*从这份讲义出发，可以[跟着示例完成一次推演](#用一个问题走一遍)。正式站的课程和社区使用邀请注册，开源示例可在本机直接体验。*
+
+## 项目背景
+
+数理千知源于同学之间分享课程资料和交流解题思路的需要。讲义、笔记与讨论往往分散在不同地方，一张截图难以还原推导的上下文，一次有价值的讨论也很难被后来学习同一章节的同学找到。
+
+平台以课程和章节组织资料。个人批注默认保留在自己的阅读记录里，愿意分享的勘误、解法和图形可以发布在相应位置，供同学讨论、验证和补充。
 
 ## 功能导览
 
@@ -28,9 +34,9 @@
 
 下面是开源版的实际界面。三篇原创讲义和六道练习随仓库提供，截图中的讨论和悬赏由演示账号创建。
 
-| 01　资料库 · 按学科找讲义 | 02　学习宇宙 · 同时找资料和题目 |
+| 01　阅读讲义 · 从一个猜想开始 | 02　学习宇宙 · 同时找资料和题目 |
 | --- | --- |
-| [![资料档案馆按高等数学和笔记筛选割线讲义](docs/images/archive.png)](docs/images/archive.png) | [![三维课程星图和割线的两条检索结果](docs/images/search.png)](docs/images/search.png) |
+| [![示例讲义中从割线斜率到切线方程的推导](docs/images/reading.png)](docs/images/reading.png) | [![三维课程星图和割线的两条检索结果](docs/images/search.png)](docs/images/search.png) |
 | 选「高等数学 → 笔记」，打开《割线如何变成切线》。 | 搜索 **割线**，分别打开资料和题目，对照概念与练习。 |
 | **03　魔法笔记 · 让图形跟着参数变化** | **04　社区 · 邀请同伴补充一种解释** |
 | [![抛物线及可编辑的切线和割线](docs/images/calculus.png)](docs/images/calculus.png) | [![悬赏列表展示课程、求解要求、采纳状态和解答数](docs/images/bounty.png)](docs/images/bounty.png) |
@@ -61,18 +67,49 @@ $$
 
 ## 系统架构
 
+[![数理千知的六项学习任务、浏览器应用与服务端结构](docs/images/system.svg)](docs/architecture.md)
+
 [查看系统结构全图](docs/images/system.svg) · [资料流转与协作时序](docs/architecture.md)
 
 浏览器端使用 **JavaScript 和 Vite** 组织多页应用。课程星图采用 **Three.js**，阅读器使用 **MathJax**，画板通过 **React** 嵌入 **Excalidraw**。完整服务使用 **Node.js** 处理请求，按业务分别保存到 JSON 文件和 SQLite。共建通过 **SSE** 通知成员有新版本。
 
 | 工程问题 | 处理方式 | 阅读代码 |
 | --- | --- | --- |
-| 资料库和星图如何指向同一篇笔记？ | 以资料 ID 关联课程、章节和阅读入口。检索结果按内容类型分流。 | [资料目录](src/materials/catalog.mjs) · [学科检索](learning-cosmos.js) |
+| 资料库和星图如何指向同一篇笔记？ | 以资料 ID 关联课程、章节和阅读入口。检索结果按内容类型分流。 | [资料目录](materials-harbor.js) · [学科检索](learning-cosmos.js) |
 | 公式排版后，如何定位原来的选句？ | 将公式作为一个单元计数，结合资料版本、段落指纹和选区偏移定位。遇到歧义时保留原引用。 | [选区](src/reader/text-selection.mjs) · [原文定位](src/reader/reading-location.mjs) |
 | 为什么插入的图形还能修改？ | 图形同时保存表达式、坐标范围和构造参数。重开时从参数重建图形。 | [图形数据](src/workbench/math-assets.mjs) · [切线和割线](src/workbench/constructions.mjs) · [曲面与几何](src/workbench/spatial-math.mjs) |
 | 两个人同时保存怎么办？ | 服务端检查权限和基础版本。过期写入返回冲突，客户端留存恢复稿。 | [客户端](src/workbench/shared-projects.mjs) · [服务端](backend/lib/workbench-projects.js) |
 
 **当前范围**　支持直角坐标、极坐标、显式与隐式曲面及关联几何构造。曲面采用数值采样，范围和精度会影响细节。共建按画板版本同步，尚不支持多人逐笔合并。
+
+## 技术难点
+
+### 讲义修订后的批注归属
+
+假设讲义的例题和答案里各有一个内容完全相同的段落，学生给例题中的那一段写了批注。修订时删掉了例题，新版里恰好只剩一处匹配。直接跳过去，就会把原来的笔记挂到答案上。
+
+**先确认段落，再恢复选区。** 保存批注时，阅读器记录资料 ID、版本、段落标识、内容指纹和相同段落在原版中的出现次数。指纹同时考虑文字和段落类型。选中具体词句时，还会保留起止位置、所选文字及两侧的上下文。
+
+| 讲义发生的变化 | 点击「回到批注原文」时的处理 |
+| --- | --- |
+| 只改字号或分页，原文版本相同 | 按段落标识和指纹找到原段落。 |
+| 前面插入一节，原段落未变 | 只有相同指纹在两版中都只出现一次，才自动跳到新位置。 |
+| 旧版两处相同，新版仅剩一处 | 返回 `ambiguous`，保留原摘录，避免把笔记移到另一处。 |
+| 原段落曾经唯一，现在被改写或删除 | 找不到原指纹时返回 `missing`，展示保存的摘录供核对。 |
+
+段落定位成功后，阅读器还要核对选中文字与前后文。排版时把行内公式当作一个整体，跳过辅助朗读节点，防止重复计数。若选区核对失败，只回到段落，不强行高亮。私人批注与共享讨论分别保存，共享讨论仅展示当前资料版本的内容。
+
+[段落锚点](src/reader/reading-location.mjs#L50-L72) · [选区校验](src/reader/text-selection.mjs#L39-L71) · [无法定位时显示原摘录](material-reader.js#L751-L761) · [修订与重复段落测试](scripts/reading-location.test.mjs#L18-L28)
+
+> [独立的纯文本选区迁移实验](https://github.com/Zzlian1225/zzlian/blob/main/shuliqianzhi/engineering.md#批注定位)进一步研究段落内部改写后如何重新寻找原句。它没有接入本站的笔记数据库，实验结果与阅读器测试分开记录。
+
+### 画板并发保存
+
+两位同学都打开第 7 版画板。甲先保存为第 8 版，乙随后提交的仍是第 7 版上的修改。服务端在同一事务中检查权限和基础版本，向乙返回 HTTP 409 和当前工程。乙的本地草稿保留，方便对照后手动整合。
+
+客户端还要处理另一种覆盖。若甲在等待保存回执时又画了一笔，回执只能确认发送时的内容。客户端比较当前画板和提交时的内容，保留后来新增的笔迹。
+
+[五位编辑者同版提交测试](backend/test/workbench-projects.test.js#L286-L307)要求只产生一个新版本，另四份提交都收到冲突提示。[保存中的本地修改测试](scripts/workbench-shared.test.mjs#L8-L33)覆盖等待回执时继续绘制的情况。
 
 ## 本地运行
 
@@ -97,7 +134,7 @@ npm run dev:full
 
 本地全栈服务只监听 `127.0.0.1`，数据写入用户主目录下的 `.shuli-qianzhi-demo/`。重启后站长密码和会话密钥会更新，已有数据会保留。演示请使用虚构邮箱。开发服务仅供本机使用，[公开部署前请阅读安全说明](SECURITY.md)。
 
-### 验证
+## 验证
 
 ```sh
 npm test
@@ -108,9 +145,21 @@ npm run build
 
 [浏览器用例](tests/example.spec.js)会打开讲义、构造切线和割线、核对斜率、插入画板、提交练习并检索同一知识点。构建命令使用当前 Git 提交生成对应源码包，请从独立克隆的仓库运行。
 
+## Roadmap · 当前进展与共建方向
+
+以下方向欢迎提交样例和参与讨论，具体方案可在 [Issues](https://github.com/Zzlian1225/shuli-qianzhi/issues) 中协商。
+
+| 方向 | 已有功能 | 可以一起做的事 |
+| --- | --- | --- |
+| 课程内容 | 讲义、习题和讨论按课程关联 | 补充一份原创小讲义和同一知识点的配套练习，标注章节与来源。 |
+| 原文定位 | 按版本、段落和选区核对原文 | 提供包含重复公式、段落换序的修订样例，标出需要人工判断的情形。 |
+| 协作画板 | 整版保存、冲突提示与草稿保护 | 用两人同时修改不同图形的案例，讨论怎样让版本差异更容易辨认。 |
+
 ## 参与和许可
 
-欢迎体验，也欢迎带着你在学习中遇到的具体问题来[提 Issue](https://github.com/Zzlian1225/shuli-qianzhi/issues)。如果这套工具对你有用，欢迎点一个 **Star**，方便以后找回来。想参与开发，可以从[补充一个原创教学样例](CONTRIBUTING.md)开始。
+欢迎同学和老师分享原创讲义、补充不同解法，也欢迎开发者提交测试或修复。可以从[补充一个原创教学样例](CONTRIBUTING.md)开始。反馈时请提供复现步骤，隐去个人信息，使用有权公开的素材。
+
+[提交问题](https://github.com/Zzlian1225/shuli-qianzhi/issues/new) · [贡献指南](CONTRIBUTING.md) · [邮件联系 zzlian1225@gmail.com](mailto:zzlian1225@gmail.com)
 
 本站的阅读定位、图形构造、资料与练习联动、画板版本同步由项目实现。工作台采用 [Excalidraw](https://github.com/excalidraw/excalidraw)，旧版纸页笔记基于 [PenEcho 0.6.0](https://github.com/penecho/penecho) 修改。开源版保留应用前后端和独立样例，不包含正式站的课程原文、真实题库、成员记录或部署配置。
 

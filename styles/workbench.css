@@ -260,6 +260,6 @@
  .geo-row button {padding-inline:4px!important;}
 }
 
-.workbench[data-solution] :is(.workbench-title, .workbench-save, .workbench-brand, [data-workbench-panel="boards"], [data-workbench-panel="shared"], .workbench-file-action, #workbenchExport) { display: none; }
+.workbench[data-solution] :is(.workbench-appearance, .workbench-title, .workbench-save, .workbench-brand, [data-workbench-panel="boards"], [data-workbench-panel="shared"], .workbench-file-action, #workbenchExport) { display: none; }
 .workbench[data-solution] .workbench-header { padding: 6px 12px; }
 .workbench[data-solution] .workbench-actions { flex-wrap: nowrap; overflow: visible; }

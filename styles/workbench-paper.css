@@ -1,0 +1,90 @@
+/* Workbench appearance controls and paper layer. */
+.workbench-appearance { display:flex; gap:6px; align-items:center; }
+.workbench-header .workbench-appearance button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.workbench-appearance [aria-expanded=true] { border-color:var(--shuli-accent); color:var(--shuli-accent); background:var(--shuli-accent-soft); }
+:root:not([data-theme="dark"]) .wb-sun, :root[data-theme="dark"] .wb-moon { display:none; }
+.workbench .wb-paper { max-height:calc(100% - 24px); bottom:auto; }
+.wb-paper fieldset { padding:0; margin:0; border:0; min-width:0; }
+.wb-paper fieldset fieldset { margin-top:18px; }
+.wb-paper legend { padding:0 0 8px; font-size:13px; font-weight:600; }
+.wb-layouts, .wb-swatches, .wb-segment { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.workbench .wb-layouts button { display:grid; gap:5px; padding:5px; font-size:12px; }
+.wb-layouts span { height:40px; border-radius:4px; box-shadow:inset 0 0 0 1px #53756826; }
+.workbench .wb-paper button[aria-pressed=true] { border-color:var(--shuli-accent); box-shadow:0 0 0 1px var(--shuli-accent); color:var(--shuli-accent); background-color:var(--shuli-accent-soft); }
+.workbench .wb-segment button { font-size:13px; }
+.wb-swatches { grid-template-columns:repeat(5,1fr); }
+.workbench .wb-swatches button { position:relative; padding:3px; }
+.wb-swatches button::before { content:""; display:block; min-height:29px; background:var(--swatch); border-radius:4px; box-shadow:inset 0 0 0 1px #2947591c; }
+.wb-swatches [aria-pressed=true]::after { content:""; position:absolute; top:42%; left:50%; width:10px; height:5px; border:solid #1c413d; border-width:0 0 2px 2px; transform:translate(-50%,-50%) rotate(-45deg); }
+.wb-custom, .wb-paper-actions { display:flex; gap:10px; align-items:center; margin-top:12px; font-size:13px; }
+.wb-custom { cursor:pointer; }
+.wb-custom input { width:42px; min-height:32px; padding:0; border:0; background:transparent; cursor:pointer; }
+.wb-custom output { margin-left:auto; font:12px/1.4 ui-monospace, monospace; color:var(--shuli-text-muted); }
+.wb-paper-actions { border-top:1px solid var(--shuli-border); margin-top:16px; padding-top:15px; }
+.wb-paper-actions button { flex:1; }
+.wb-paper .workbench-note { margin:12px 0 0; }
+
+/* Use a dedicated layer behind Excalidraw so grid lines stay beneath all ink and images.
+   The canvas and previews share the same tile definitions. */
+.workbench [data-paper] {
+  --paper-base-visible:var(--paper-base, #fafbfd);
+  --paper-step:10px;
+  --paper-width:10px;
+  --paper-rule:rgba(66,101,134,.18);
+  --paper-bold:rgba(49,94,136,.32);
+  --paper-x:linear-gradient(to right,var(--paper-rule) 1px,transparent 1px);
+  --paper-y:linear-gradient(to bottom,var(--paper-rule) 1px,transparent 1px);
+  --paper-sizes:var(--paper-width) var(--paper-step);
+  --paper-image:none;
+}
+[data-theme=dark] .workbench [data-paper] {
+  --paper-base-visible:color-mix(in srgb, var(--paper-base, #fafbfd) 74%, #87a5c5);
+  --paper-rule:rgba(57,92,130,.21);
+  --paper-bold:rgba(44,78,117,.4);
+}
+.workbench [data-paper=dot] { --paper-image:radial-gradient(circle at center,var(--paper-bold) 1.15px, transparent 1.45px); }
+.workbench [data-paper=line] { --paper-image:var(--paper-y); }
+.workbench [data-paper=grid] { --paper-image:var(--paper-x), var(--paper-y); }
+.workbench [data-paper=graph] {
+  --paper-major:calc(var(--paper-step) * 5) calc(var(--paper-step) * 5);
+  --paper-image:linear-gradient(to right,var(--paper-bold) 1px,transparent 1px),linear-gradient(to bottom,var(--paper-bold) 1px,transparent 1px),var(--paper-x),var(--paper-y);
+  --paper-sizes:var(--paper-major),var(--paper-major),var(--paper-step) var(--paper-step),var(--paper-step) var(--paper-step);
+}
+.workbench [data-paper=iso] {
+  --paper-image:repeating-linear-gradient(30deg, var(--paper-rule) 0 1px,transparent 1px var(--paper-step)),repeating-linear-gradient(-30deg, var(--paper-rule) 0 1px,transparent 1px var(--paper-step)),var(--paper-x);
+  --paper-sizes:calc(var(--paper-step) * 2) var(--paper-width),calc(var(--paper-step) * 2) var(--paper-width),var(--paper-step) var(--paper-step);
+}
+.workbench .wb-layouts [data-paper=iso] { --paper-width:11.547px; }
+.workbench .wb-layouts [data-paper=graph] { --paper-step:6px; }
+.workbench .wb-layouts [data-paper] { --paper-rule:rgba(66,101,134,.29); --paper-bold:rgba(49,94,136,.52); }
+.workbench .wb-layouts [data-paper], #workbenchCanvas::before {
+  background-color:var(--paper-base-visible);
+  background-image:var(--paper-image);
+  background-position:var(--paper-origin, center);
+  background-size:var(--paper-sizes);
+}
+#workbenchCanvas { position:relative; isolation:isolate; }
+#workbenchCanvas::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:-1; }
+[data-theme=dark] #workbenchCanvas::before, [data-theme=dark] .wb-layouts span { filter:invert(93%) hue-rotate(180deg); }
+@media(max-width:1120px) {
+  .workbench .workbench-header { gap:6px 10px; padding:8px 10px; }
+  .workbench .workbench-title { max-width:none; }
+  .workbench .workbench-actions { width:100%; }
+  .workbench-actions :is(button,.workbench-file-action) { justify-content:center; flex:1; }
+}
+@media(max-width:650px) {
+  .workbench-appearance [data-theme-label], .workbench-appearance [data-workbench-panel=paper] svg { display:none; }
+  .workbench .workbench-appearance button { min-height:42px; min-width:42px; padding:6px; }
+  .workbench .workbench-header { column-gap:6px; }
+  .workbench .workbench-save { font-size:0; gap:0; }
+  .workbench .workbench-save button { display:none; }
+  .workbench .workbench-save #workbenchSaveStatus { font-size:10px; max-width:60px; }
+  .workbench .workbench-title { min-width:64px; flex:1; }
+  .workbench .workbench-brand { font-size:12px; gap:3px; }
+  .workbench .workbench-brand > span:first-child { display:none; }
+  .workbench .wb-paper { top:auto; bottom:8px; max-height:calc(100% - 16px); }
+}
+@media(max-width:365px) {
+  .workbench .workbench-brand > span:first-child { display:block; }
+  .workbench .workbench-brand > span:last-child { display:none; }
+}
