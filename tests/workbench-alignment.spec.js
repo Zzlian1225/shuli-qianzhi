@@ -67,7 +67,7 @@ test('Ctrl and Meta can be pressed and released without moving the pointer durin
   await expect.poll(guide).toBe(false);
   for (const key of ['Control', 'Meta']) {
     await page.keyboard.down(key);
-    await expect.poll(gap).toBeCloseTo(0, 1);
+    await expect.poll(gap, {message: key+' press should engage object snapping'}).toBeCloseTo(0, 1);
     await expect.poll(guide).toBe(true);
     await page.keyboard.up(key);
     await expect.poll(gap).toBeCloseTo(4, 1);

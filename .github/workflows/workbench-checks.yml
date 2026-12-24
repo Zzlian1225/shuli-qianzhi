@@ -28,6 +28,36 @@ jobs:
           JS
           node scripts/build-source-archive.mjs
       - run: npx playwright install chromium --only-shell
+      - name: Inspect workbench display and theme colors
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import start from './tests/global-setup.mjs';
+          process.env.SHULI_TEST_DIST = '1';
+          const stop = await start();
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage({viewport:{width:1190,height:780}});
+            page.on('pageerror', e=>console.log('Workbench page error', e.message));
+            await page.goto('http://127.0.0.1:4173/workspace.html?create=1');
+            await page.waitForSelector('#workbench[data-ready=true]');
+            await page.click('[data-workbench-panel=paper]');
+            await page.click('[data-layout=graph]');
+            await page.click('[data-swatch="#dcecff"]');
+            for (const theme of ['light','dark']) {
+              if (theme==='dark') {
+                await page.click('#workbenchTheme');
+                await page.waitForSelector('.excalidraw.theme--dark');
+              }
+              const out = await page.screenshot({ type:'jpeg', quality:72 });
+              console.log('preview-'+theme+' '+out.toString('base64'));
+              console.log('layer', await page.locator('#workbenchCanvas canvas.static').evaluate(c=>{
+                const s=getComputedStyle(c);
+                return [s.backgroundColor,s.backgroundSize,s.backgroundImage.slice(0,80),c.getContext('2d').getImageData(12,15,1,1).data[3]];
+              }));
+            }
+          } finally {await browser.close();await stop();}
+          JS
       - run: npx playwright test --project=desktop-chromium tests/workbench.spec.js tests/workbench-paper.spec.js tests/workbench-alignment.spec.js --reporter=list
         env:
           SHULI_TEST_DIST: '1'

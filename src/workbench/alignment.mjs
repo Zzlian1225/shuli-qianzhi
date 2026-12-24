@@ -46,11 +46,10 @@ export function installWorkbenchAlignment(host, api) {
 
   const unsubscribeDown = api.onPointerDown((tool, down, event) => {
     // The API emitter includes the React event, unlike the component callback.
-    const source = event?.nativeEvent ?? event ?? press;
+    const source = press ?? event?.nativeEvent ?? event;
     if (tool?.type !== 'selection' || !canStart(source, api.getAppState()) ||
-        down?.resize?.handleType || down?.hit?.element?.locked ||
-        !(down?.hit?.element || down?.hit?.hasHitCommonBoundingBoxOfSelectedElements)) return;
-    drag = { id: source.pointerId, down, last: null, gridPaused: false };
+        down?.resize?.handleType || down?.hit?.element?.locked) return;
+    drag = { id: source.pointerId, last: null, gridPaused: false };
   });
   const unsubscribeUp = api.onPointerUp(finish);
 
@@ -98,19 +97,15 @@ export function installWorkbenchAlignment(host, api) {
     if (held === modified(drag.last)) return;
     // Re-sample the last position so guide lines and coordinates also update
     // when the user presses or releases the key without moving the mouse.
-    const move = drag.down.eventListeners?.onMove;
-    if (typeof move !== 'function') return;
-    move.flush?.();
-    updateGrid(held);
-    drag.last = pointer(drag.last, 'pointermove', held);
-    move(drag.last);
+    const move = pointer(drag.last, 'pointermove', held);
+    (drag.last.target || win).dispatchEvent(move);
   }
   win.addEventListener('keydown', toggle, capture);
   win.addEventListener('keyup', toggle, capture);
 
   function cancel(event) {
     if (event?.type === 'pointercancel' && event.pointerId !== (drag?.id ?? pending?.pointerId)) return;
-    if (drag?.last) drag.down.eventListeners?.onUp?.(pointer(drag.last, 'pointerup', false));
+    if (drag?.last) win.dispatchEvent(pointer(drag.last, 'pointerup', false));
     finish();
   }
   win.addEventListener('pointercancel', cancel, capture);

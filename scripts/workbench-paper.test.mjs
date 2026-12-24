@@ -18,7 +18,12 @@ test('dots and lines stay registered while panning and zooming, even across the 
     for (const zoom of [0.1, 0.25, 1, 1.35, 4]) {
       const {pitch, left, top} = paperViewport({kind,spacing:24}, -27, 17, zoom);
       assert.ok(pitch >= 8);
-      if (kind === 'iso') continue;
+      if (kind === 'iso') {
+        const dx = (left + 27 * zoom) / (2 * pitch);
+        const dy = (top - 17 * zoom) / (2 * pitch / Math.sqrt(3));
+        assert.ok(Math.abs(dx - Math.round(dx)) < 1e-7 && Math.abs(dy - Math.round(dy)) < 1e-7);
+        continue;
+      }
       const offset = kind === 'dot' ? pitch / 2 : 0;
       const period = pitch * (kind === 'graph' ? 5 : 1);
       for (const n of [(left+offset+27*zoom)/period, (top+offset-17*zoom)/period])

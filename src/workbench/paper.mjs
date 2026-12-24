@@ -19,9 +19,10 @@ export function paperViewport({ kind, spacing }, x, y, zoom) {
   let pitch = spacing * zoom;
   if (pitch < 8) pitch *= 2 ** Math.ceil(Math.log2(8 / pitch));
   const width = kind === 'iso' ? 2 * pitch / Math.sqrt(3) : pitch;
-  const period = kind === 'graph' ? 5 : kind === 'iso' ? 2 : 1;
+  const periodX = (kind === 'graph' ? 5 : kind === 'iso' ? 2 : 1) * pitch;
+  const periodY = kind === 'iso' ? width : periodX;
   const offset = kind === 'dot' ? pitch / 2 : 0;
-  return { width, pitch, left: (x * zoom) % (width * period) - offset, top: (y * zoom) % (pitch * period) - offset };
+  return { width, pitch, left: (x * zoom) % periodX - offset, top: (y * zoom) % periodY - offset };
 }
 
 function colorValue(color) {

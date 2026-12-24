@@ -33,7 +33,8 @@ function setup(t, patch = {}, omitEvent = false) {
   host.addEventListener('pointerdown', event => {
     if (event.cancelBubble) return;
     press.push(event);
-    const onMove = Object.assign(e => motion.push(e), { flush() {} });
+    const onMove = e => { if (e instanceof win.PointerEvent && e.button === -1) motion.push(e); };
+    win.addEventListener('pointermove', onMove);
     api.start?.(app.activeTool, {
       hit: { element: { id: 'object' } }, resize: {},
       eventListeners: { onMove, onUp: api.end },

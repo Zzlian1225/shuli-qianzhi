@@ -52,7 +52,7 @@
 }
 .workbench [data-paper=iso] {
   --paper-image:repeating-linear-gradient(30deg, var(--paper-rule) 0 1px,transparent 1px var(--paper-step)),repeating-linear-gradient(-30deg, var(--paper-rule) 0 1px,transparent 1px var(--paper-step)),var(--paper-x);
-  --paper-sizes:calc(var(--paper-step) * 2) calc(var(--paper-width) * 3),calc(var(--paper-step) * 2) calc(var(--paper-width) * 3),var(--paper-step) var(--paper-step);
+  --paper-sizes:calc(var(--paper-step) * 2) var(--paper-width),calc(var(--paper-step) * 2) var(--paper-width),var(--paper-step) var(--paper-step);
 }
 .workbench .wb-layouts [data-paper=iso] { --paper-width:11.547px; }
 .workbench .wb-layouts [data-paper=graph] { --paper-step:6px; }
