@@ -328,6 +328,26 @@ function validateMaterialSubmission(input, user, existing = {}) {
   };
 }
 
+// Keep attachments and answer bodies out of the browse response.
+function boardEntry(item, user, detail = false) {
+  const answers = Array.isArray(item.answers) ? item.answers : [];
+  const { id, title, course, category, content, reward, status, createdAt, updatedAt, reviewedAt } = item;
+  const entry = {
+    id, title, course, category, content, reward, status, createdAt, updatedAt, reviewedAt,
+    isMine: item.authorEmail === user.email, hasImage: Boolean(item.imageData), answerCount: answers.length,
+  };
+  if (detail) Object.assign(entry, {
+    nickname: stableCommunityNickname(item.authorEmail),
+    imageData: item.imageData,
+    acceptedAnswerId: item.acceptedAnswerId,
+    answers: answers.map(a => ({
+      id: a.id, content: a.content, createdAt: a.createdAt, acceptedAt: a.acceptedAt,
+      nickname: stableCommunityNickname(a.authorEmail), isMine: a.authorEmail === user.email,
+    })),
+  });
+  return entry;
+}
+
 function validateBounty(input, user) {
   const bounty = input && typeof input === "object" ? input : {};
   const title = String(bounty.title || "").trim();
@@ -335,26 +355,29 @@ function validateBounty(input, user) {
   const content = String(bounty.content || "").trim();
   const reward = String(bounty.reward || "").trim();
   const imageData = String(bounty.imageData || "").trim();
+  const category = String(bounty.category || "").trim();
+  if (category && !["思路提示", "完整解答", "证明推导", "纠错答疑", "资料求助", "其他"].includes(category)) throw new Error("请选择有效的悬赏分区。");
   if (title.length < 4) throw new Error("Bounty title must be at least 4 characters.");
   if (!course) throw new Error("Bounty course is required.");
   if (content.length < 10) throw new Error("Bounty content must be at least 10 characters.");
   if (imageData && !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageData)) {
     throw new Error("Bounty image must be a PNG, JPEG, or WEBP data URL.");
   }
-  if (imageData.length > 1024 * 1024) throw new Error("Bounty image is too large.");
+  if (imageData.length > 4 * Math.ceil(850 * 1024 / 3) + 32) throw new Error("Bounty image is too large.");
   const now = new Date().toISOString();
   return {
-    id: String(bounty.id || `bounty-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    id: "bounty-" + randomUUID(),
+    category,
     title,
     course,
     content,
-    reward: reward || "求完整思路",
+    reward: reward || category || "求完整思路",
     imageData,
     authorEmail: user.email,
     authorRole: user.role,
     status: "open",
-    answers: Array.isArray(bounty.answers) ? bounty.answers : [],
-    acceptedAnswerId: String(bounty.acceptedAnswerId || ""),
+    answers: [],
+    acceptedAnswerId: "",
     createdAt: now,
     reviewedAt: null,
     reviewedBy: null,
@@ -888,14 +911,12 @@ function createApp(options = {}) {
         return;
       }
 
+      const boardView = url.searchParams.get("view") === "board";
       if (method === "GET" && url.pathname === "/api/bounties") {
         const user = requireUser(req, res, sessionSecret);
         if (!user) return;
-        const bounties = store.read("bounties", []).filter((item) => {
-          if (user.role === "admin") return true;
-          return item.status !== "hidden" || item.authorEmail === user.email;
-        });
-        sendJson(res, 200, { bounties });
+        const bounties = store.readStrict("bounties", []).filter(item => user.role === "admin" || item.status !== "hidden");
+        sendJson(res, 200, { bounties: boardView ? bounties.map(item => boardEntry(item, user)) : bounties });
         return;
       }
 
@@ -904,19 +925,30 @@ function createApp(options = {}) {
         if (!user) return;
         const input = await readJson(req, 2 * 1024 * 1024);
         const bounty = validateBounty(input.bounty || input, user);
-        const next = [bounty, ...store.read("bounties", [])];
+        const next = [bounty, ...store.readStrict("bounties", [])];
         store.write("bounties", next);
-        sendJson(res, 200, { bounty, bounties: next });
+        sendJson(res, 200, { bounty: boardView ? boardEntry(bounty, user, true) : bounty });
         return;
       }
 
       const bountyMatch = url.pathname.match(/^\/api\/bounties\/([^/]+)$/);
+      if (bountyMatch && method === "GET") {
+        const user = requireUser(req, res, sessionSecret);
+        if (!user) return;
+        const bounty = store.readStrict("bounties", []).find(item => item.id === decodeURIComponent(bountyMatch[1]));
+        if (!bounty || (bounty.status === "hidden" && user.role !== "admin")) {
+          sendError(res, 404, "悬赏已隐藏或不存在。");
+          return;
+        }
+        sendJson(res, 200, { bounty: boardEntry(bounty, user, true) });
+        return;
+      }
       if (bountyMatch && method === "PATCH") {
         const user = requireAdmin(req, res, sessionSecret);
         if (!user) return;
         const input = await readJson(req);
         const status = input.status === "answered" ? "answered" : input.status === "hidden" ? "hidden" : "open";
-        const bounties = store.read("bounties", []);
+        const bounties = store.readStrict("bounties", []);
         const next = bounties.map((item) =>
           item.id === bountyMatch[1]
             ? { ...item, status, reviewedAt: new Date().toISOString(), reviewedBy: user.email }
@@ -928,7 +960,7 @@ function createApp(options = {}) {
           sendError(res, 404, "Bounty not found.");
           return;
         }
-        sendJson(res, 200, { bounty });
+        sendJson(res, 200, { bounty: boardView ? boardEntry(bounty, user, true) : bounty });
         return;
       }
 
@@ -938,14 +970,12 @@ function createApp(options = {}) {
         if (!user) return;
         const input = await readJson(req, 768 * 1024);
         const answer = validateBountyAnswer(input.answer || input, user);
-        const bounties = store.read("bounties", []);
+        const bounties = store.readStrict("bounties", []);
         let found = false;
         const next = bounties.map((item) => {
           if (item.id !== bountyAnswerMatch[1]) return item;
+          if (item.status === "hidden" && user.role !== "admin") return item;
           found = true;
-          if (item.status === "hidden" && user.role !== "admin" && item.authorEmail !== user.email) {
-            throw new Error("Bounty is not available.");
-          }
           return {
             ...item,
             answers: [...(Array.isArray(item.answers) ? item.answers : []), answer],
@@ -957,7 +987,8 @@ function createApp(options = {}) {
           return;
         }
         store.write("bounties", next);
-        sendJson(res, 200, { bounty: next.find((item) => item.id === bountyAnswerMatch[1]), answer });
+        const updated = next.find(item => item.id === bountyAnswerMatch[1]);
+        sendJson(res, 200, boardView ? { bounty: boardEntry(updated, user, true) } : { bounty: updated, answer });
         return;
       }
 
@@ -965,13 +996,13 @@ function createApp(options = {}) {
       if (bountyAnswerStatusMatch && method === "PATCH") {
         const user = requireUser(req, res, sessionSecret);
         if (!user) return;
-        const bounties = store.read("bounties", []);
+        const bounties = store.readStrict("bounties", []);
         let found = false;
         let forbidden = false;
         const now = new Date().toISOString();
         const [_, bountyId, answerId] = bountyAnswerStatusMatch;
         const next = bounties.map((item) => {
-          if (item.id !== bountyId) return item;
+          if (item.id !== bountyId || (item.status === "hidden" && user.role !== "admin")) return item;
           found = true;
           const canAccept = user.role === "admin" || item.authorEmail === user.email;
           if (!canAccept) {
@@ -1008,7 +1039,7 @@ function createApp(options = {}) {
           return;
         }
         store.write("bounties", next);
-        sendJson(res, 200, { bounty, answer });
+        sendJson(res, 200, boardView ? { bounty: boardEntry(bounty, user, true) } : { bounty, answer });
         return;
       }
 

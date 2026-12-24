@@ -145,35 +145,7 @@
 .discussion-detail { padding: 0 20px 20px; }
 .discussion-entry[open] .topic-preview { display: none; }
 
-/* Bounties: the list is primary; composing and reading full answers are deliberate. */
-.bounty-shell { max-width: none; margin: 0; padding: 0; }
-.bounty-hero { display: block; padding: 0; margin: 0 0 14px; min-height: 0; }
-.bounty-hero > div { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
-.bounty-hero h1 { margin: 0; font-size: 1.35rem; font-weight: 650; line-height: 1.4; color: var(--shuli-text); background: none; -webkit-text-fill-color: currentColor; }
-.bounty-hero p { margin: 0; font-size: .83rem; }
-.bounty-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-.bounty-board { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.bounty-board .list-heading { margin-bottom: 10px; }
-.bounty-board .list-heading h2 { font-size: .95rem; font-weight: 600; }
-.bounty-filters { display: flex; gap: 10px; margin-bottom: 12px; }
-.bounty-filters input { flex: 1; min-width: 0; }
-.bounty-filters :is(input, select) { min-height: 40px; padding: 9px 12px; border: 1px solid var(--shuli-border); border-radius: 8px; color: var(--shuli-text); background: var(--shuli-surface-strong); font: inherit; font-size: .85rem; }
-.bounty-list { display: grid; gap: 0; border: 1px solid var(--shuli-border); border-radius: 12px; overflow: hidden; background: var(--shuli-surface-strong); }
-.bounty-list .bounty-card { padding: 0; border: 0; border-bottom: 1px solid var(--shuli-border); border-radius: 0; background: none; box-shadow: none; }
-.bounty-list .bounty-card:last-child { border-bottom: 0; }
-.bounty-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 20px; cursor: pointer; list-style: none; }
-.bounty-row::-webkit-details-marker { display: none; }
-.bounty-row h3 { margin: 0; font-size: 1rem; line-height: 1.5; font-weight: 600; color: var(--shuli-text); }
-.bounty-row .post-meta { margin: 5px 0 0; color: var(--shuli-text-muted); font-size: .73rem; }
-.bounty-row .bounty-row-status { display: grid; justify-items: end; gap: 7px; font-size: .73rem; color: var(--shuli-text-muted); }
-.bounty-row:hover, .topic-entry > summary:hover h3 { color: var(--shuli-accent); }
-.bounty-detail { padding: 4px 20px 20px; }
-.bounty-detail .bounty-content { font-size: .9rem; line-height: 1.8; }
-.bounty-answer-section { padding: 14px; border: 1px solid var(--shuli-border); border-radius: 10px; background: var(--shuli-surface); }
-.bounty-list .bounty-empty { min-height: 0; padding: 26px; }
-.bounty-empty h2 { font-size: 1.05rem; }
-.bounty-empty p { font-size: .85rem; }
-:root[data-theme] .bounty-row h3, :root[data-theme] .discussion-row h2 {color:var(--shuli-text);}
+:root[data-theme] .discussion-row h2 {color:var(--shuli-text);}
 :root .discussion-status {color:var(--shuli-accent);background:var(--shuli-accent-soft);}
 :root .obs-topbar .nav-links {background:var(--shuli-surface-strong);border-color:var(--shuli-border);box-shadow:none;}
 :root[data-theme="dark"] .obs-topbar {background:var(--shuli-surface-strong);border-color:var(--shuli-border);}
@@ -259,8 +231,5 @@
   .community-topic-toolbar input { grid-column: 1 / -1; }
   .community-topic-toolbar span { grid-column: 1 / -1; }
   .community-topic-card { gap: 12px; grid-template-columns: 78px minmax(0, 1fr); padding: 14px 12px; }
-  .bounty-row { padding: 14px 12px; gap: 10px; }
   .discussion-row { padding: 14px 12px; gap: 10px; }
-  .bounty-filters { flex-wrap: wrap; }
-  .bounty-filters input { flex-basis: 190px; }
 }

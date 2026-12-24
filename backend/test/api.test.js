@@ -584,6 +584,7 @@ test("issued users can create bounty questions and admin can resolve them", asyn
         token: user.body.token,
         body: {
           title: "请问这个积分怎么估计",
+          category: "完整解答",
           course: "实变函数",
           content: "我卡在控制函数这一步，希望有人能给一个完整思路。",
           reward: "10 经验",
@@ -629,6 +630,48 @@ test("issued users can create bounty questions and admin can resolve them", asyn
       assert.equal(resolved.response.status, 200);
       assert.equal(resolved.body.bounty.status, "answered");
       assert.equal(resolved.body.bounty.reviewedBy, "admin@example.com");
+
+      const board = "/api/bounties?view=board";
+      const details = "/api/bounties/" + created.body.bounty.id + "?view=board";
+      const owner = { token: user.body.token };
+      const other = { token: helper.body.token };
+      const moderator = { token: admin.body.token };
+      const summaries = (await request(baseUrl, board, owner)).body.bounties;
+      assert.equal(summaries.length, 1);
+      assert.equal(summaries[0].category, "完整解答");
+      assert.equal(summaries[0].isMine, true);
+      assert.equal(summaries[0].hasImage, true);
+      assert.equal(summaries[0].answerCount, 1);
+      for (const key of ["imageData", "answers", "authorEmail", "reviewedBy"]) {
+        assert.equal(key in summaries[0], false);
+      }
+      assert.equal((await request(baseUrl, details)).response.status, 401);
+      const read = (await request(baseUrl, details, other)).body.bounty;
+      assert.equal(read.isMine, false);
+      assert.equal(read.imageData, created.body.bounty.imageData);
+      assert.equal(read.answers[0].isMine, true);
+      assert.equal(read.acceptedAnswerId, read.answers[0].id);
+      assert.doesNotMatch(JSON.stringify(read), /@example\.com/);
+      const invalid = await request(baseUrl, board, {
+        ...owner, method: "POST", body: { ...created.body.bounty, category: "无效分区" },
+      });
+      assert.equal(invalid.response.status, 400);
+      const hidden = await request(baseUrl, details, {
+        ...moderator, method: "PATCH", body: { status: "hidden" },
+      });
+      assert.equal(hidden.body.bounty.status, "hidden");
+      for (const viewer of [owner, other]) {
+        assert.deepEqual((await request(baseUrl, board, viewer)).body.bounties, []);
+        assert.equal((await request(baseUrl, details, viewer)).response.status, 404);
+      }
+      const replies = "/api/bounties/" + created.body.bounty.id + "/answers";
+      assert.equal((await request(baseUrl, replies + "?view=board", {
+        ...owner, method: "POST", body: {content: "我重新想过了，这一步可以这样计算。"},
+      })).response.status, 404);
+      assert.equal((await request(baseUrl, replies + "/" + answer.body.answer.id, {
+        ...owner, method: "PATCH", body: {accepted: true},
+      })).response.status, 404);
+      assert.equal((await request(baseUrl, details, moderator)).body.bounty.status, "hidden");
     },
   );
 });

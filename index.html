@@ -47,6 +47,7 @@
     <script defer src="math-fallback.js?v=20260620-question-math"></script>
     <script async id="MathJax-script" src="/vendor/mathjax/tex-mml-chtml.js"></script>
     <link rel="stylesheet" href="styles/solution-drawings.css">
+    <link rel="stylesheet" href="styles/bounty-board.css">
   </head>
   <body>
     <a class="obs-skip-link" href="#mainContent">跳到主要内容</a>
@@ -722,12 +723,9 @@
             <a href="#bounty" data-route-link="bounty" data-community-section="bounty">悬赏协作</a>
             <a href="#community-ranking" data-route-link="community-ranking" data-community-section="ranking">夯拉榜</a>
           </nav>
-          <section class="bounty-hero" aria-labelledby="bountyTitle">
-            <div>
-              <h1 id="bountyTitle">悬赏答题</h1>
-              <p>先浏览需求，展开题目后参与解答。</p>
-            </div>
-          </section>
+          <header class="bounty-hero visually-hidden">
+            <h1 id="bountyTitle">悬赏答题</h1>
+          </header>
 
           <div id="bountyGate" class="access-gate" hidden>
             <h2>登录后可进入悬赏答题</h2>
@@ -735,53 +733,95 @@
             <button class="button primary" type="button" data-open-auth>登录</button>
           </div>
 
-          <section id="bountyApp" class="bounty-layout" hidden>
+          <section id="bountyApp" class="bounty-layout" aria-label="悬赏协作" hidden>
             <details id="bountyComposer" class="community-compose">
-              <summary>＋ 发布悬赏</summary>
-            <form id="bountyForm" class="bounty-form">
-              <div class="import-title">
-                <strong>发布悬赏</strong>
-                <span id="bountyUserLabel">未登录</span>
-              </div>
-              <label>
-                题目标题
-                <input id="bountyTitleInput" type="text" maxlength="80" placeholder="如：这个积分估计怎么做？" required />
-              </label>
-              <label>
-                课程或方向
-                <input id="bountyCourseInput" type="text" maxlength="40" placeholder="如 实变函数、数据分析、大学物理" required />
-              </label>
-              <label>
-                悬赏说明
-                <input id="bountyRewardInput" type="text" maxlength="40" placeholder="如 求完整思路" />
-              </label>
-              <label>
-                题目描述
-                <textarea id="bountyContentInput" rows="7" placeholder="写清题目和卡住的位置。支持 LaTeX，如 $\\int_E f$。" required></textarea>
-              </label>
-              <label class="bounty-upload">
-                <span>上传题目图片</span>
-                <input id="bountyImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
-              </label>
-              <div id="bountyImagePreview" class="bounty-image-preview" hidden></div>
-              <button class="button primary" type="submit">发布悬赏</button>
-              <p id="bountyStatus" class="import-status"></p>
-            </form>
+              <summary><span aria-hidden="true">＋</span> 发布<span class="bounty-long">悬赏</span></summary>
+              <form id="bountyForm" class="bounty-form obs-form-section">
+                <div class="import-title">
+                  <strong>发布悬赏</strong>
+                  <span id="bountyUserLabel"></span>
+                </div>
+                <label class="bounty-wide">题目标题
+                  <input id="bountyTitleInput" type="text" maxlength="80" placeholder="一句话说明问题" required />
+                </label>
+                <label>需求分区
+                  <select id="bountyCategoryInput" required></select>
+                </label>
+                <label>课程或方向
+                  <input id="bountyCourseInput" list="bountyCourses" type="text" maxlength="40" placeholder="选择或输入课程" required />
+                  <datalist id="bountyCourses"></datalist>
+                </label>
+                <label>悬赏说明（选填）
+                  <input id="bountyRewardInput" type="text" maxlength="40" placeholder="如 只需要一个提示" />
+                </label>
+                <label class="bounty-wide">题目描述
+                  <textarea id="bountyContentInput" rows="4" placeholder="写清已知条件和卡住的步骤，支持 LaTeX 公式。" required></textarea>
+                </label>
+                <label class="bounty-upload bounty-wide">题目图片（选填）
+                  <input id="bountyImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+                </label>
+                <div id="bountyImagePreview" class="bounty-image-preview bounty-wide" hidden></div>
+                <div class="bounty-wide bounty-submit">
+                  <button class="button primary" type="submit" data-motion-effect="complete-burst">发布悬赏</button>
+                  <button class="button ghost" id="bountyCancel" type="button">收起</button>
+                  <span id="bountyStatus" class="import-status" role="status"></span>
+                </div>
+              </form>
             </details>
 
-            <section class="bounty-board" aria-live="polite">
-              <div class="list-heading">
-                <h2>悬赏列表</h2>
-                <span id="bountyCount">0 条</span>
-              </div>
-              <div class="bounty-filters" aria-label="悬赏筛选">
-                <input id="bountySearch" type="search" aria-label="搜索悬赏" placeholder="搜索题目、课程或需求" />
-                <select id="bountyFilter" aria-label="悬赏状态">
-                  <option value="all">全部需求</option><option value="open">求解中</option><option value="unanswered">暂无解答</option><option value="answered">已解决</option><option value="mine">我的悬赏</option>
+            <div class="bounty-catalog">
+              <div class="bounty-toolbar" role="search" aria-label="悬赏检索">
+                <button id="bountyNavToggle" class="bounty-control" type="button" aria-expanded="false" aria-controls="bountyNav">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16M6 9h1M6 12h1"/></svg>分区
+                </button>
+                <label class="bounty-search">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+                  <input id="bountySearch" type="search" aria-label="搜索悬赏" placeholder="搜索题目、正文、课程或需求" autocomplete="off" />
+                </label>
+                <select id="bountyFilter" class="bounty-control" aria-label="悬赏状态">
+                  <option value="all">全部状态</option><option value="open">求解中</option><option value="unanswered">暂无解答</option><option value="answered">已解决</option><option value="mine">我的悬赏</option>
+                </select>
+                <select id="bountySort" class="bounty-control" aria-label="悬赏排序">
+                  <option value="new">最新发布</option><option value="active">最近活跃</option><option value="answers">解答最多</option>
                 </select>
               </div>
-              <div id="bountyList" class="bounty-list"></div>
-            </section>
+              <div class="bounty-workspace">
+                <div id="bountyDock">
+                  <aside id="bountyNav" aria-label="悬赏分类">
+                    <h2>需求分区</h2>
+                    <div id="bountyCategories" role="group" aria-label="按需求筛选"></div>
+                    <h2>课程与方向</h2>
+                    <div id="bountySubjects" role="group" aria-label="按课程筛选"></div>
+                  </aside>
+                </div>
+                <section class="bounty-board" aria-label="悬赏列表">
+                  <div class="bounty-heading">
+                    <h2 id="bountyScope">全部悬赏</h2>
+                    <span id="bountyCount" role="status"></span>
+                    <button type="button" id="bountyReset" class="bounty-link" hidden>清除筛选</button>
+                  </div>
+                  <p id="bountyFeedback" role="status" hidden></p>
+                  <div id="bountyList" class="bounty-list"></div>
+                  <nav id="bountyPages" aria-label="悬赏翻页" hidden>
+                    <button type="button" class="bounty-control" id="bountyPrevious">上一页</button>
+                    <span id="bountyPage"></span>
+                    <button type="button" class="bounty-control" id="bountyNext">下一页</button>
+                  </nav>
+                </section>
+              </div>
+            </div>
+            <dialog id="bountyDrawer" aria-label="悬赏分类">
+              <header><strong>筛选悬赏</strong><button type="button" class="bounty-link" id="bountyDismiss">关闭</button></header>
+              <div id="bountyDrawerBody"></div>
+              <footer>
+                <button id="bountyDrawerReset" type="button" class="bounty-link">重置</button>
+                <button id="bountyApply" type="button" class="button primary small">查看结果</button>
+              </footer>
+            </dialog>
+            <dialog id="bountyZoom" aria-label="题图大图">
+              <header><strong>题目图片</strong><button class="bounty-link" type="button">关闭</button></header>
+              <div><img alt="题目图片原图"></div>
+            </dialog>
           </section>
         </div>
       </section>
@@ -971,6 +1011,6 @@
     <script src="account-access.js?v=20261224-daily"></script>
     <script src="src/core/solution-drawings.js?v=20261224-study"></script>
     <script src="app.js?v=20261224-study"></script>
-    <script src="bounty.js?v=20260622-inline-bounty"></script>
+    <script src="bounty.js?v=20261224-sections"></script>
   </body>
 </html>

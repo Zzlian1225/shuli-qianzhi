@@ -39,7 +39,7 @@
 | [![示例讲义中从割线斜率到切线方程的推导](docs/images/reading.png)](docs/images/reading.png) | [![三维课程星图和割线的两条检索结果](docs/images/search.png)](docs/images/search.png) |
 | 选「高等数学 → 笔记」，打开《割线如何变成切线》。 | 搜索 **割线**，分别打开资料和题目，对照概念与练习。 |
 | **03　魔法笔记 · 让图形跟着参数变化** | **04　社区 · 邀请同伴补充一种解释** |
-| [![抛物线及可编辑的切线和割线](docs/images/calculus.png)](docs/images/calculus.png) | [![悬赏列表展示课程、求解要求、采纳状态和解答数](docs/images/bounty.png)](docs/images/bounty.png) |
+| [![抛物线及可编辑的切线和割线](docs/images/calculus.png)](docs/images/calculus.png) | [![按需求分区和课程检索悬赏，查看求解状态和解答数](docs/images/bounty.png)](docs/images/bounty.png) |
 | 在[绘图工作台](https://shuliqianzhi.cn/workspace.html?create=1)点「函数绘图」，输入 `x^2`，固定横坐标 1，把另一点从 2 拖到 1.5。 | 在「悬赏协作」写清已知条件和卡住的步骤。展开解答，采纳能解释原因的一条。 |
 | **05　阅读器 · 追问原文中的一句话** | **06　题库 · 独立算一次** |
 | [![讲义侧边栏引用选中的问题，成员补充从左侧逼近的思路](docs/images/annotation.png)](docs/images/annotation.png) | [![提交割线斜率的计算结果并核对公式解析](docs/images/practice.png)](docs/images/practice.png) |
