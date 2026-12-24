@@ -1,19 +1,31 @@
-const { randomBytes, randomUUID, createHash } = require("node:crypto");
+const { randomBytes, randomUUID, createHash, createHmac } = require("node:crypto");
 const { hashPassword } = require("./password");
 
 const INVITES = "/api/account/invitations";
 const ISSUERS = "/api/admin/invitation-issuers";
 const REGISTER = "/api/auth/register";
-const LIFETIME = 7 * 24 * 60 * 60 * 1000;
+const DAY = 86400000;
+const BEIJING_OFFSET = 8 * 3600000;
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
 }
 
-function newCode() {
-  return Array.from(randomBytes(20), byte => ALPHABET[byte & 31]).join("");
+// All deadlines are set by the server, independently of browser and host time zones.
+function nextMidnight(time) {
+  return (Math.floor((time + BEIJING_OFFSET) / DAY) + 1) * DAY - BEIJING_OFFSET;
 }
+
+// A private random nonce lets authorized issuers recover the same code throughout
+// the day without keeping the code itself in the invitation file or the list API.
+function dailyCode(row, secret) {
+  const bytes = createHmac("sha256", secret)
+    .update("registration/daily/v1:" + row.expiresAt + ":" + row.nonce)
+    .digest();
+  return Array.from(bytes.subarray(0, 20), byte => ALPHABET[byte & 31]).join("");
+}
+
 function digest(code) {
   return createHash("sha256").update(code).digest("hex");
 }
@@ -40,19 +52,37 @@ function createRegistrationInvitations({store, adminEmail, now = Date.now, readJ
     const data = store.readStrict("registration-invites", {issuers:[], codes:[]});
     if (!Array.isArray(data?.issuers) || !Array.isArray(data?.codes)) fail(503, "邀请数据暂时无法读取。");
     const accounts = new Map(users.map(u => [u.email.toLowerCase(), u]));
-    const used = new Set(users.map(u => u.registrationInviteId).filter(Boolean));
+    const counts = new Map();
+    for (const {registrationInviteId:id} of users) {
+      if (id) counts.set(id, (counts.get(id) || 0) + 1);
+    }
     const current = now();
     const isAdmin = email => email === adminEmail || accounts.get(email)?.role === "admin";
     const canIssue = email => isAdmin(email) || (accounts.has(email) && data.issuers.includes(email));
-    const status = row => used.has(row.id) ? "used" : row.revokedAt || !canIssue(row.issuer) ? "revoked" : row.expiresAt <= current ? "expired" : "active";
-    const summary = row => ({id:row.id, suffix:row.suffix, issuer:row.issuer, createdAt:row.createdAt, expiresAt:row.expiresAt, status:status(row)});
-    return {users, data, accounts, isAdmin, canIssue, summary, status, current};
+    const deadline = nextMidnight(current);
+    function status(row) {
+      // Never reinterpret a legacy seven-day invitation as a reusable credential.
+      if (row.kind !== "daily") return counts.has(row.id) ? "used" : row.revokedAt ? "revoked" : "expired";
+      if (row.revokedAt != null) return "revoked";
+      if (row.expiresAt !== deadline || !(row.createdAt >= deadline - DAY && row.createdAt <= current)) return "expired";
+      // Only the newest issuance can be live. Reinstating an issuer or restoring
+      // a previous secret must not bring back a superseded code.
+      if (row !== data.codes[0] || !canIssue(row.issuer) || !/^[a-f0-9]{64}$/.test(row.nonce) ||
+          digest(dailyCode(row, sessionSecret)) !== row.digest) return "revoked";
+      return "active";
+    }
+    function summary(row, admin) {
+      const {id, suffix, createdAt, expiresAt} = row;
+      return {id, suffix, createdAt, expiresAt, status:status(row),
+        ...(admin ? {issuer:row.issuer, registrations:counts.get(id) || 0} : {})};
+    }
+    return {users, data, accounts, isAdmin, canIssue, summary, status, current, deadline};
   }
 
   function validateRegistration(hash, email) {
     const {data, users, status, current, accounts} = snapshot();
     const invite = data.codes.find(row => row.digest === hash);
-    if (!invite || status(invite) !== "active") fail(403, "邀请码无效、已使用或已过期，请联系邀请人。");
+    if (!invite || status(invite) !== "active") fail(403, "邀请码无效或已过期，请向邀请人索取今日邀请码。");
     if (email === adminEmail || accounts.has(email)) fail(409, "该邮箱已注册，请直接登录。邀请码仍然有效。");
     return {invite, users, current};
   }
@@ -60,7 +90,7 @@ function createRegistrationInvitations({store, adminEmail, now = Date.now, readJ
   async function register(req, res) {
     const input = await readJson(req, 4096);
     const code = typeof input?.inviteCode === "string" ? input.inviteCode.toUpperCase().replace(/[-\s]/g, "") : "";
-    if (!/^[A-Z2-9]{20}$/.test(code)) fail(403, "请填写有效的一次性邀请码。");
+    if (!/^[A-Z2-9]{20}$/.test(code)) fail(403, "请填写有效的今日邀请码。");
     const email = emailOf(input.email);
     const hash = digest(code);
     validateRegistration(hash, email);
@@ -69,9 +99,8 @@ function createRegistrationInvitations({store, adminEmail, now = Date.now, readJ
     }
     const passwordHash = await hashPassword(input.password);
 
-    // Single app process: after the asynchronous hash, recheck all conditions.
-    // One atomic users.json replacement both creates the member and records use.
-    // No separate consumed flag can get out of sync after a failed write or restart.
+    // Recheck midnight, revocation and email uniqueness after hashing. The
+    // synchronous read + replace below is serialized in this single-process store.
     const {invite, users, current} = validateRegistration(hash, email);
     const user = {email, role:"user", passwordHash, level:"弟子", createdAt:new Date(current).toISOString(),
       registrationInviteId:invite.id, issuedBy:invite.issuer};
@@ -93,9 +122,10 @@ function createRegistrationInvitations({store, adminEmail, now = Date.now, readJ
       if (method === "POST") {
         if (!accounts.has(email)) fail(404, "没有找到该成员，请先邀请对方注册。");
         if (!data.issuers.includes(email)) data.issuers.push(email);
-      } else {
+      } else if (data.issuers.includes(email)) {
+        // Any authorized member may already have copied the site-wide link.
         for (const row of data.codes) {
-          if (row.issuer === email && status(row) === "active") row.revokedAt = current;
+          if (status(row) === "active") row.revokedAt = current;
         }
         data.issuers = data.issuers.filter(value => value !== email);
       }
@@ -106,35 +136,46 @@ function createRegistrationInvitations({store, adminEmail, now = Date.now, readJ
 
     const user = requireUser(req,res,sessionSecret);
     if (!user) return;
-    const {data, isAdmin, canIssue, summary, status, current} = snapshot();
+    const {data, isAdmin, canIssue, summary, status, current, deadline} = snapshot();
     const admin = user.role === "admin" && isAdmin(user.email);
     const allowed = canIssue(user.email);
-    const visible = row => admin || row.issuer === user.email;
     if (method === "GET" && route === INVITES) {
-      const invitations = allowed ? data.codes.filter(visible).map(summary) : [];
+      const invitations = allowed ? data.codes
+        .filter(row => admin || status(row) === "active")
+        .map(row => summary(row, admin)) : [];
       const active = invitations.filter(row=>row.status==="active");
       const recent = invitations.filter(row=>row.status!=="active").slice(0, 20);
-      sendJson(res,200,{canIssue:allowed, invitations:[...active, ...recent], ...(admin ? {issuers:data.issuers} : {})});
+      sendJson(res,200,{canIssue:allowed, invitations:[...active, ...recent], serverTime:current,
+        ...(admin ? {issuers:data.issuers} : {})});
       return;
     }
-    if (!allowed) fail(403, "仅站长或指定成员可以生成邀请码。");
+    if (!allowed) fail(403, "仅站长或指定成员可以获取今日邀请码。");
     if (method === "POST" && route === INVITES) {
-      const mine = data.codes.filter(row => row.issuer === user.email && row.createdAt > current - 86400000);
-      if (mine.length >= (admin ? 200 : 30)) fail(429, "今日发码次数已用完，请稍后再试。");
-      const code = newCode();
-      const row = {id:randomUUID(),issuer:user.email,digest:digest(code),suffix:code.slice(-4),createdAt:current,expiresAt:current+LIFETIME};
-      data.codes = [row, ...data.codes.filter(item=>item.expiresAt > current-30*86400000)];
-      store.write("registration-invites",data);
-      sendJson(res,201,{code:code.match(/.{4}/g).join("-"),invitation:summary(row)});
+      // No await between the snapshot and the write. Concurrent requests see
+      // the same record, including those made by different authorized accounts.
+      let row = data.codes[0];
+      const existing = row && status(row) === "active";
+      if (!existing) {
+        row = {kind:"daily", id:randomUUID(), issuer:user.email, nonce:randomBytes(32).toString("hex"),
+          createdAt:current, expiresAt:deadline};
+        const code = dailyCode(row, sessionSecret);
+        row.digest = digest(code);
+        row.suffix = code.slice(-4);
+        data.codes = [row, ...data.codes.filter(item => item.expiresAt > current - 30 * DAY)];
+        store.write("registration-invites",data);
+      }
+      const code = dailyCode(row, sessionSecret).match(/.{4}/g).join("-");
+      sendJson(res,existing ? 200 : 201,{code, invitation:summary(row, admin)});
       return;
     }
     if (method === "DELETE" && route.startsWith(INVITES+"/")) {
-      const row = data.codes.find(item=>item.id===route.slice(INVITES.length+1) && visible(item));
+      if (!admin) fail(403,"仅站长可以撤销全站邀请码。");
+      const row = data.codes.find(item=>item.id===route.slice(INVITES.length+1));
       if (!row) fail(404,"找不到该邀请码。");
-      if (status(row)!=="active") fail(409,"邀请码已失效或已使用。");
+      if (status(row)!=="active") fail(409,"邀请码已失效。");
       row.revokedAt=current;
       store.write("registration-invites",data);
-      sendJson(res,200,{invitation:summary(row)});
+      sendJson(res,200,{invitation:summary(row, admin)});
       return;
     }
     fail(404,"找不到邀请操作。");

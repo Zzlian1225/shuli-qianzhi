@@ -1,4 +1,4 @@
-// Account invitation UI. Permissions and one-time use are enforced by the API.
+// Account invitation UI. Permissions and Beijing calendar days are enforced by the API.
 window.createAccountAccess = function createAccountAccess({ apiRequest, sessionToken, isAdmin, isLoggedIn, setAuthStatus, useApi }) {
   const el = id => document.getElementById(id);
   const modal = el("authModal");
@@ -9,13 +9,14 @@ window.createAccountAccess = function createAccountAccess({ apiRequest, sessionT
   let ticket = 0;
   let lastFocus;
   let generatedId = "";
-  const dates = new Intl.DateTimeFormat("zh-CN", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" });
+  let expiryTimer;
+  const dates = new Intl.DateTimeFormat("zh-CN", { timeZone:"Asia/Shanghai", month:"numeric", day:"numeric" });
 
   function render() {
     const signedIn = isLoggedIn();
     el("authTitle").textContent = signedIn ? "我的账号" : registration ? "加入数理千知" : "登录数理千知";
     el("authIntro").hidden = signedIn;
-    el("authIntro").textContent = registration ? "使用一次性邀请码和自己的邮箱注册。" : useApi ? "已有账号可直接登录，新成员请使用邀请码。" : "本地预览使用已有账号，邀请码注册请前往正式站。";
+    el("authIntro").textContent = registration ? "请使用今日邀请码和自己的邮箱注册。邀请码按北京时间零点更新。" : useApi ? "已有账号可直接登录，新成员请使用邀请码。" : "本地预览使用已有账号，邀请码注册请前往正式站。";
     el("authModes").hidden = signedIn || !useApi;
     el("inviteField").hidden = !registration;
     el("authInviteCode").disabled = !registration;
@@ -40,6 +41,7 @@ window.createAccountAccess = function createAccountAccess({ apiRequest, sessionT
   }
 
   function clearCode() {
+    clearTimeout(expiryTimer);
     generatedId = "";
     el("invitationResult").hidden = true;
     el("invitationCode").value = "";
@@ -76,33 +78,52 @@ window.createAccountAccess = function createAccountAccess({ apiRequest, sessionT
 
   function showList(data) {
     el("invitationPanel").hidden = !data.canIssue;
-    if (!data.canIssue) { clearCode(); return; }
     const list = el("invitationList");
     list.replaceChildren();
-    const labels={used:"已使用",expired:"已过期",revoked:"已撤销"};
-    if (generatedId && !data.invitations.some(item => item.id===generatedId && item.status==="active")) clearCode();
+    const admin = isAdmin() && Array.isArray(data.issuers);
+    el("issuerControls").hidden = !admin;
+    el("inviteHistory").hidden = !admin;
+    el("issuerList").replaceChildren();
+    clearTimeout(expiryTimer);
+    if (!data.canIssue) { clearCode(); return; }
+
+    const active = data.invitations.find(item => item.status === "active");
+    if (generatedId && active?.id !== generatedId) {
+      clearCode();
+      setAuthStatus("邀请码已失效，请重新获取。","error");
+    }
+    el("issueInvitation").textContent = generatedId ? "刷新状态" : active ? "查看今日码" : "获取今日码";
+    if (active && Number.isFinite(data.serverTime)) {
+      // Use the server clock even if the browser is in another time zone.
+      expiryTimer = setTimeout(() => {
+        clearCode();
+        el("issueInvitation").textContent = "获取今日码";
+        setAuthStatus("昨日邀请码已到期，请获取今日码。");
+        if (!modal.hidden && isLoggedIn()) void action();
+      }, Math.max(0, active.expiresAt - data.serverTime));
+    }
+    if (!admin) return;
+    const labels={used:"已使用",expired:"已过期",revoked:"已撤销",active:"生效中"};
     for (const item of data.invitations) {
-      const active = item.status === "active";
-      const note = active ? dates.format(item.expiresAt)+" 到期" : labels[item.status];
-      const issuer = isAdmin() ? " · "+item.issuer : "";
-      list.append(row("尾号 "+item.suffix+" · "+note+issuer, active ? "撤销" : "", () => {
-        if (!window.confirm("撤销尾号 "+item.suffix+" 的邀请码？撤销后将无法注册。")) return;
-        void action(async () => {
+      const note = dates.format(item.createdAt)+" · 尾号 "+item.suffix+" · "+labels[item.status]+" · "+item.registrations+" 人注册 · "+item.issuer;
+      list.append(row(note, item.status === "active" ? "撤销" : "", () => {
+        if (!window.confirm("撤销全站今日码？已分享的码和链接会立即失效，已注册账号不受影响。")) return;
+        void action(async current => {
           await apiRequest(base+"/"+item.id,{method:"DELETE"});
-          return "邀请码已撤销。";
+          if (current()) clearCode();
+          return "今日码已撤销。再次获取将生成新码。";
         });
       }));
     }
     if (!list.childElementCount) list.append(row("还没有生成邀请码。"));
-    el("issuerControls").hidden = !isAdmin();
     const members = el("issuerList");
-    members.replaceChildren();
     for (const email of data.issuers || []) {
       members.append(row(email,"收回权限",()=>{
-        if (!window.confirm("收回 "+email+" 的发码权限？该成员尚未使用的邀请码将一起失效，已注册的账号保留。")) return;
-        void action(async () => {
+        if (!window.confirm("收回 "+email+" 的发码权限？全站今日码和已分享的链接将同时失效，已注册账号不受影响。")) return;
+        void action(async current => {
           await apiRequest(issuers,{method:"DELETE",body:{email}});
-          return "发码权限已收回。";
+          if (current()) clearCode();
+          return "发码权限已收回。请重新获取今日码再分享。";
         });
       }));
     }
@@ -152,6 +173,20 @@ window.createAccountAccess = function createAccountAccess({ apiRequest, sessionT
   async function copy(link) {
     const code = el("invitationCode").value;
     if (!code || !generatedId) return;
+    const request = ticket;
+    // Another window may have revoked the shared code since it was displayed.
+    try {
+      const data = await apiRequest(base);
+      if (request !== ticket || modal.hidden) return;
+      showList(data);
+      if (!generatedId) {
+        setAuthStatus(data.canIssue ? "邀请码已失效，请重新获取。" : "发码权限已收回。","error");
+        return;
+      }
+    } catch {
+      if (request === ticket) setAuthStatus("暂时无法确认邀请码状态，请稍后再试。","error");
+      return;
+    }
     const value = link ? location.origin + "/#register?code=" + encodeURIComponent(code) : code;
     try {
       await navigator.clipboard.writeText(value);
@@ -167,13 +202,14 @@ window.createAccountAccess = function createAccountAccess({ apiRequest, sessionT
   el("copyInvitation").onclick = () => void copy(false);
   el("copyInviteLink").onclick = () => void copy(true);
   el("issueInvitation").onclick = () => void action(async current => {
+    if (generatedId) return "已刷新邀请码状态。";
     const result = await apiRequest(base,{method:"POST",body:{}});
     if (current()) {
       generatedId = result.invitation.id;
       el("invitationCode").value = result.code;
       el("invitationResult").hidden = false;
     }
-    return "邀请码已生成，请在关闭窗口前复制。";
+    return "今日码可重复分享，请仅发给受邀人。";
   });
   el("issuerForm").onsubmit = event => {
     event.preventDefault();

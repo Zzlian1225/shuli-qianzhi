@@ -94,7 +94,7 @@
         </div>
         <form id="authForm" class="auth-form">
           <label id="inviteField" hidden>邀请码
-            <input id="authInviteCode" type="text" placeholder="粘贴一次性邀请码" spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="64" disabled />
+            <input id="authInviteCode" type="text" placeholder="粘贴今日邀请码" spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="64" disabled />
           </label>
           <label>邮箱
             <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required />
@@ -116,10 +116,10 @@
           </div>
         </div>
         <section id="invitationPanel" class="invite-panel" hidden aria-label="注册邀请码">
-          <header><h3>注册邀请码</h3><button id="issueInvitation" type="button" class="button primary small">生成邀请码</button></header>
-          <p>每个码限 1 人注册，7 天内有效。完整邀请码仅在生成时显示。</p>
+          <header><h3>注册邀请码</h3><button id="issueInvitation" type="button" class="button primary small">获取今日码</button></header>
+          <p>全站每天共用一个码，可供多人注册，北京时间次日零点失效。</p>
           <div id="invitationResult" hidden>
-            <label>新邀请码<input id="invitationCode" readonly spellcheck="false" autocomplete="off" /></label>
+            <label>今日邀请码<input id="invitationCode" readonly spellcheck="false" autocomplete="off" /></label>
             <div class="auth-actions">
               <button id="copyInvitation" type="button" class="button ghost small">复制邀请码</button>
               <button id="copyInviteLink" type="button" class="button ghost small">复制邀请链接</button>
@@ -130,7 +130,7 @@
           </details>
           <details id="issuerControls" hidden>
             <summary>发码权限</summary>
-            <p>输入已注册成员的邮箱。获授权的成员可以生成和撤销自己的邀请码。</p>
+            <p>授权后，成员可以获取和分享今日码。只有站长能撤销全站邀请码。</p>
             <form id="issuerForm">
               <label class="sr-only" for="issuerEmail">成员登录邮箱</label>
               <input type="email" id="issuerEmail" placeholder="成员登录邮箱" maxlength="254" required autocomplete="off" />

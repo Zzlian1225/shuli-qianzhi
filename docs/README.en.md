@@ -65,7 +65,7 @@ npm run dev
 
 Open the [archive](http://127.0.0.1:5173/#materials) or jump to [the calculus lesson](http://127.0.0.1:5173/material-reader.html?id=postgrad-secant). The default mode uses a local demo identity. The repository includes three original readings and six questions.
 
-For a two-person session run `npm run dev:full`. Sign in at [port 5174](http://127.0.0.1:5174/#login) with the temporary owner credentials printed in the terminal. Create a registration invitation, then open it in a private window and register with a fictional address. Project invitations are separate. Development data lives in `~/.shuli-qianzhi-demo/`. Keep development servers on loopback.
+For a two-person session run `npm run dev:full`. Sign in at [port 5174](http://127.0.0.1:5174/#login) with the temporary owner credentials printed in the terminal. Copy the daily registration link from the account panel and open it in a private window. Several people can use the same link with different fictional addresses until midnight in Beijing (UTC+8). Project invitations are separate. Development data lives in `~/.shuli-qianzhi-demo/`. Keep development servers on loopback.
 
 Run `npm test` for unit and service tests. Run `npx playwright install chromium` followed by `npm run test:e2e` for browser tests. See the [example walkthrough](../tests/example.spec.js).
 
