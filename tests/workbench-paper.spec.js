@@ -110,7 +110,7 @@ test('visible paper stays behind ink, responds to zoom and keeps drawing history
   const dark = await pixels();
   expect(dark.r).toBeLessThan(110);
   expect(dark.span).toBeGreaterThan(6);
-  await page.mouse.click(x + 165, y + 115);
+  await expect(page.locator('#workbenchCanvas .excalidraw[tabindex]')).toBeFocused();
   await page.keyboard.press('Control+z');
   await expect.poll(live).toEqual([]);
   await page.keyboard.press('Control+Shift+z');

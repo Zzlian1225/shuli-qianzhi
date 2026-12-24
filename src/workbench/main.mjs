@@ -902,6 +902,9 @@ async function start() {
     const theme = activeTheme();
     $('#workbenchTheme').setAttribute('aria-label', theme === 'dark' ? '切换浅色模式' : '切换深色模式');
     paper.controls();
+    if (!panel && document.activeElement === $('#workbenchTheme')) {
+      $('#workbenchCanvas .excalidraw[tabindex]')?.focus({ preventScroll: true });
+    }
     canvasRoot.render(React.createElement(Excalidraw, { ...canvasProps, name: board.title, theme }));
   }
   document.addEventListener('shuli:themechange', renderTheme);

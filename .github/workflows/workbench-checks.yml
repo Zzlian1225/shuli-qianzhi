@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: npm ci --no-fund --no-audit
@@ -24,59 +24,32 @@ jobs:
           import { build } from 'vite';
           const input = config.build.rollupOptions.input;
           config.build.rollupOptions.input = {workbench:input.workbench};
-          await build({...config, configFile:false});
+          const result = await build({...config, configFile:false});
+          const files = [result].flat().flatMap(o=>o.output.map(e=>e.fileName));
+          const {mkdirSync,copyFileSync} = await import('node:fs');
+          mkdirSync('package/payload/assets',{recursive:true});
+          for (const file of files) {
+            if (file === 'workspace.html' || /^assets\/[\w.-]+$/.test(file)) copyFileSync('dist/'+file,'package/payload/'+file);
+            else throw Error('Unexpected build path '+file);
+          }
           JS
           node scripts/build-source-archive.mjs
       - run: npx playwright install chromium --only-shell
-      - run: sudo apt-get install -y fonts-noto-cjk || echo 'Missing CJK fonts'
-      - name: Inspect workbench display and theme colors
-        run: |
-          node --input-type=module <<'JS'
-          import { chromium } from 'playwright';
-          import start from './tests/global-setup.mjs';
-          process.env.SHULI_TEST_DIST = '1';
-          const stop = await start();
-          const browser = await chromium.launch();
-          try {
-            const page = await browser.newPage({viewport:{width:1190,height:780}});
-            page.on('pageerror', e=>console.log('Workbench page error', e.message));
-            await page.goto('http://127.0.0.1:4173/workspace.html?create=1');
-            await page.waitForSelector('#workbench[data-ready=true]');
-            await page.click('[data-workbench-panel=paper]');
-            await page.click('[data-layout=graph]');
-            await page.click('[data-swatch="#dcecff"]');
-            const boxes = async () => console.log('Layers:',await page.evaluate(()=> Array.from(document.querySelectorAll('#workbenchCanvas, #workbenchCanvas .excalidraw, #workbenchCanvas canvas, #workbenchCanvas .excalidraw__canvas-wrapper, #workbenchCanvas .layer-ui__wrapper')).map(el=>{
-              const s = getComputedStyle(el), r=el.getBoundingClientRect();
-              return [el.className, s.backgroundColor,s.backgroundSize,s.display,s.opacity,s.zIndex,r.width,r.height,el.tagName==='CANVAS'? Array.from(el.getContext('2d').getImageData(301,253,1,1).data):''];
-            })));
-            await boxes();
-            await page.locator('#workbenchPaper [data-close-panel]').first().click();
-            await page.keyboard.press('r');
-            await page.mouse.move(330,245);
-            await page.mouse.down();
-            await page.mouse.move(490,351,{steps:6});
-            await page.mouse.up();
-            await page.mouse.click(720,380);
-            await page.click('[data-workbench-panel=paper]');
-            await boxes();
-            for (const theme of ['light','dark']) {
-              if (theme==='dark') {
-                await page.click('#workbenchTheme');
-                await page.waitForSelector('.excalidraw.theme--dark');
-              }
-              const out = await page.screenshot({ type:'jpeg', quality:72 });
-              const base64 = out.toString('base64');
-              for (let i=0;i<base64.length;i+=40000) console.log('preview-'+theme+' '+base64.slice(i,i+40000));
-              console.log('topography:',await page.evaluate(()=>Array.from(document.querySelectorAll('#workbenchCanvas, #workbenchCanvas *')).filter(elem=>{
-                const b=elem.getBoundingClientRect();return b.x<560&&b.y<365&&b.right>560&&b.bottom>365
-              }).map(el=>[el.tagName,el.className,getComputedStyle(el).backgroundColor,getComputedStyle(el,'::before').backgroundColor,getComputedStyle(el,'::after').backgroundColor,el.style.cssText.slice(0,110)])));
-              console.log('layer', await page.locator('#workbenchCanvas canvas.static').evaluate(c=>{
-                const s=getComputedStyle(c);
-                return [s.backgroundColor,s.backgroundSize,s.backgroundImage.slice(0,80),c.getContext('2d').getImageData(12,15,1,1).data[3]];
-              }));
-            }
-          } finally {await browser.close();await stop();}
-          JS
-      - run: npx playwright test --project=desktop-chromium tests/workbench.spec.js tests/workbench-paper.spec.js tests/workbench-alignment.spec.js --reporter=list
+      - run: sudo apt-get install -y fonts-noto-cjk || echo "No additional CJK fonts installed"
+      - run: npx playwright test --project=desktop-chromium 'workbench.*\.spec\.js' --reporter=list
         env:
           SHULI_TEST_DIST: '1'
+      - name: Package verified workbench assets only
+        run: |
+          mkdir -p package/payload/source
+          cp dist/source/shuli-qianzhi-source.tar.gz package/payload/source/
+          test -s package/payload/workspace.html
+          cd package/payload
+          sha256sum workspace.html assets/* source/* > manifest.sha256
+          sha256sum --check --quiet manifest.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shuli-workbench
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
