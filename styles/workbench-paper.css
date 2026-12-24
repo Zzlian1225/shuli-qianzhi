@@ -57,7 +57,7 @@
 .workbench .wb-layouts [data-paper=iso] { --paper-width:11.547px; }
 .workbench .wb-layouts [data-paper=graph] { --paper-step:6px; }
 .workbench .wb-layouts [data-paper] { --paper-rule:rgba(66,101,134,.29); --paper-bold:rgba(49,94,136,.52); }
-.workbench .wb-layouts [data-paper], #workbenchCanvas .excalidraw__canvas.static {
+.workbench .wb-layouts [data-paper], #workbenchCanvas .excalidraw__canvas-wrapper, #workbenchCanvas .excalidraw__canvas.static {
   background-color:var(--paper-base-visible);
   background-image:var(--paper-image);
   background-position:var(--paper-origin, center);

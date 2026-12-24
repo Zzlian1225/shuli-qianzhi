@@ -28,6 +28,7 @@ jobs:
           JS
           node scripts/build-source-archive.mjs
       - run: npx playwright install chromium --only-shell
+      - run: sudo apt-get install -y fonts-noto-cjk || echo 'Missing CJK fonts'
       - name: Inspect workbench display and theme colors
         run: |
           node --input-type=module <<'JS'
@@ -44,13 +45,28 @@ jobs:
             await page.click('[data-workbench-panel=paper]');
             await page.click('[data-layout=graph]');
             await page.click('[data-swatch="#dcecff"]');
+            const boxes = async () => console.log('Layers:',await page.evaluate(()=> Array.from(document.querySelectorAll('#workbenchCanvas, #workbenchCanvas .excalidraw, #workbenchCanvas canvas, #workbenchCanvas .excalidraw__canvas-wrapper, #workbenchCanvas .layer-ui__wrapper')).map(el=>{
+              const s = getComputedStyle(el), r=el.getBoundingClientRect();
+              return [el.className, s.backgroundColor,s.backgroundSize,s.display,s.opacity,s.zIndex,r.width,r.height,el.tagName==='CANVAS'? Array.from(el.getContext('2d').getImageData(301,253,1,1).data):''];
+            })));
+            await boxes();
+            await page.locator('#workbenchPaper [data-close-panel]').first().click();
+            await page.keyboard.press('r');
+            await page.mouse.move(330,245);
+            await page.mouse.down();
+            await page.mouse.move(490,351,{steps:6});
+            await page.mouse.up();
+            await page.mouse.click(720,380);
+            await page.click('[data-workbench-panel=paper]');
+            await boxes();
             for (const theme of ['light','dark']) {
               if (theme==='dark') {
                 await page.click('#workbenchTheme');
                 await page.waitForSelector('.excalidraw.theme--dark');
               }
               const out = await page.screenshot({ type:'jpeg', quality:72 });
-              console.log('preview-'+theme+' '+out.toString('base64'));
+              const base64 = out.toString('base64');
+              for (let i=0;i<base64.length;i+=40000) console.log('preview-'+theme+' '+base64.slice(i,i+40000));
               console.log('layer', await page.locator('#workbenchCanvas canvas.static').evaluate(c=>{
                 const s=getComputedStyle(c);
                 return [s.backgroundColor,s.backgroundSize,s.backgroundImage.slice(0,80),c.getContext('2d').getImageData(12,15,1,1).data[3]];
