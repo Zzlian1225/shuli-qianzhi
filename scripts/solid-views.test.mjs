@@ -12,6 +12,34 @@ const horizontal = offset => ({ normal:[0,0,1], offset });
 const near = (x,target,tolerance=.01) =>
   assert.ok(Math.abs(x-target) < tolerance, 'expected ' + x + ' near ' + target);
 
+test('off-grid sphere silhouettes refine their extrema and reuse the untrimmed shadows',()=>{
+  const ball=sampleImplicit('(x-.025)^2+(y-.025)^2+(z-.025)^2=.37',2);
+  for(const point of ball.vertices) near(ball.field(...point.map(x=>x*2)),0,1e-6);
+  const a=solidViews(ball,null,{bounds,planes});
+  const b=solidViews(ball,null,{bounds,planes,plane:horizontal(.25)});
+  for (const [i,view] of a.views.entries()) {
+    near(view.area,.37*Math.PI,.0013);
+    assert.equal(view,b.views[i]);
+  }
+  const limited=solidViews(ball,null,{bounds,planes,plane:horizontal(.25),clipPlane:true,secondarySide:1});
+  assert.ok(limited.views[0].area<a.views[0].area);
+});
+
+test('finite domains keep the circular footprint instead of snapping to valid grid points',()=>{
+  const hemisphere=sampleSurface('sqrt(1-x^2-y^2)',2);
+  let projectedMesh=0;
+  for (const {ids} of hemisphere.faces) for(let k=0;k<ids.length;k++) {
+    const [x,y]=hemisphere.worldVertices[ids[k]];
+    const [u,v]=hemisphere.worldVertices[ids[(k+1)%ids.length]];
+    projectedMesh+=(x*v-y*u)/2;
+  }
+  near(projectedMesh,Math.PI,.005);
+  const {views}=solidViews(hemisphere,null,{bounds:[[-2,2],[-2,2],[0,1]],planes});
+  near(views[0].area,Math.PI,.001);
+  for (const [x,y] of views[0].outline.flat()) near(Math.hypot(x,y),1,.0001);
+  near(views[1].area,Math.PI/2,.005);
+});
+
 test('ellipsoid projections preserve world units and lie on their coordinate planes', () => {
   const mesh = sampleImplicit('x^2/4+y^2+4z^2=1',3);
   const result = solidViews(mesh,null,{ bounds:[[-2.5,2.5],[-1.5,1.5],[-.75,.75]], planes });

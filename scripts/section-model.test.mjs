@@ -8,10 +8,17 @@ const source=options=>spatialSource('surface',{...defaults.surface,...options});
 const near=(a,b,tol=.01)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b);
 test('old board images keep x as the default and untrusted parameters are bounded',()=>{
   const old=spatialSource('surface',{expression:'x*y',radius:2,yaw:30,pitch:15,zoom:1,slice:.123,showSlice:true});
+  assert.deepEqual([old.panX,old.panY,old.equalScale],[0,0,false]);
+  assert.equal(source({equalScale:'true'}).equalScale,false);
+  for (const pitch of [-90,90]) {
+    const camera=source({pitch,panX:4,panY:-4,equalScale:true});
+    assert.deepEqual(spatialSource('surface',JSON.parse(JSON.stringify(camera))),camera);
+  }
   assert.deepEqual(cuttingPlane(old),{normal:[1,0,0],offset:.123});
   for (const args of [{sliceMode:'bad'},{pairCut:'abc'},{projectionMode:'xy'},{secondarySide:0},
     {sliceMode:'pair',secondExpression:'document.cookie'},{sliceMode:'oblique',planeA:0,planeB:0,planeC:0},
-    {sliceMode:'oblique',planeA:Infinity},{secondExpression:'x'.repeat(241)}]) assert.throws(()=>source(args));
+    {sliceMode:'oblique',planeA:Infinity},{secondExpression:'x'.repeat(241)},
+    {pitch:91},{panX:4.001},{panY:-5},{panX:NaN}]) assert.throws(()=>source(args));
   assert.equal(source({xy:'true',xyz:7}).xy,false);
   assert.ok(!('xyz' in source({xyz:1})));
 });
@@ -23,8 +30,40 @@ test('each lesson round-trips and camera events reuse the sampled geometry',()=>
     const m=model(s);
     assert.ok(m.faces.length && m.cut.lines.length,key);
     assert.deepEqual(spatialSource('surface',JSON.parse(JSON.stringify(s))),s);
-    assert.equal(model({...s,yaw:25,pitch:-24,zoom:1.2}),m);
+    assert.equal(model({...s,yaw:25,pitch:-24,zoom:1.2,panX:.2,panY:-.1,equalScale:true}),m);
     for(const face of m.faces)assert.ok(face.points.flat().every(Number.isFinite));
+  }
+});
+
+test('expansion identifies actual box cuts while preserving tangent and trimmed bodies',()=>{
+  const model=createSectionModel();
+  const s=source({expression:'x^2+y^2+z^2=4',radius:1.5,xy:true});
+  const small=model(s);
+  assert.deepEqual(small.clippedAxes,['x','y','z']);
+  assert.ok(small.clipped && small.nextRadius>=2 && s.radius===1.5);
+  const full=model({...s,radius:small.nextRadius});
+  near(full.views[0].area,4*Math.PI,.003);
+  assert.equal(full.clipped,false);
+  assert.equal(model({...s,radius:2}).clipped,false);
+  // The enclosing box may be entirely inside the sphere and show no shell.
+  assert.throws(()=>model({...s,radius:1}),e=>e.nextRadius>=2);
+  assert.throws(()=>model({...s,expression:'x^2+y^2+z^2=-1'}),e=>!e.nextRadius);
+  const offset=model({...s,expression:'(x-2)^2+y^2+z^2=1'});
+  assert.deepEqual(offset.clippedAxes,['x']);
+  assert.equal(model(source(sectionExamples.pair)).clipped,false);
+  assert.equal(model(source(sectionExamples.bowl)).clipped,false);
+  const cylinder=model(source({expression:'x^2+y^2=1',xz:true}));
+  assert.deepEqual(cylinder.clippedAxes,['z']);
+  near(cylinder.views[0].area,8);
+});
+
+test('range alerts distinguish a complete section from the clipped shell',()=>{
+  const model=createSectionModel();
+  const s=source({expression:'x^2+y^2+z^2=1',radius:.75,slice:.73,xy:true});
+  assert.equal(model(s).clipped,true);
+  for(const projectionMode of ['curve','section']) {
+    assert.equal(model({...s,projectionMode}).clipped,false);
+    assert.deepEqual(model({...s,projectionMode,slice:0}).clippedAxes,['y','z']);
   }
 });
 

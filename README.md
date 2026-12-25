@@ -55,6 +55,8 @@ $$
 
 ## 可以接着编辑的数学图形
 
+试试[点选两圆之间的积分区域](https://shuliqianzhi.cn/workspace.html?create=1&tool=region)，再在画板上[单独插入 LaTeX 公式](https://shuliqianzhi.cn/workspace.html?create=1&tool=formula)。双击可修改公式和图形，按 Alt 拖动已插入的三维图可调整观察方向。[查看选区和定积分示例](docs/guide.md#选择积分区域)。
+
 | [自由作图](https://shuliqianzhi.cn/workspace.html?create=1&tool=geometry) | [三元隐式曲面](https://shuliqianzhi.cn/workspace.html?create=1&tool=implicit) |
 | --- | --- |
 | [![两圆确定的交点与菱形](docs/images/construction.png)](docs/guide.md#用两个圆构造菱形) | [![圆环面与橙色截线](docs/images/implicit.png)](docs/guide.md#隐式曲面与截线) |

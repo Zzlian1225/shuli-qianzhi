@@ -4,7 +4,7 @@ const meta=e=>e.customData?.shuli;
 export function isMathElement(e) {
   const data=meta(e);
   return !!data?.source && (data.kind==='function-2d' ||
-    e.type==='image' && ['surface','geometry','construction','polar'].includes(data.kind));
+    e.type==='image' && ['surface','geometry','construction','polar','region','formula'].includes(data.kind));
 }
 
 // Excalidraw assigns a new group ID on duplication, while customData is copied.

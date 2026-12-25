@@ -9,7 +9,8 @@ export const round = x => Number(x.toPrecision(7));
 export const fmt = x => String(Number(x.toPrecision(5)));
 export const defaults = {
   polar:polarDefault,
-  surface: { ...sectionDefaults, expression: 'x^2 - y^2', radius: 2, yaw: -38, pitch: 29, zoom: 1, slice: 0, showSlice: true },
+  surface: { ...sectionDefaults, expression: 'x^2 - y^2', radius: 2, yaw: -38, pitch: 29, zoom: 1,
+    panX: 0, panY: 0, equalScale: false, slice: 0, showSlice: true },
   geometry: { points: [[-3, -1.6], [3, -1.6], [-1, 2.4]], center: [0, -0.6], radius: 3.6,
     medians: true, heights: false, circle: true },
 };
@@ -53,7 +54,9 @@ export function spatialSource(kind, draft) {
       else surfaceFormula(fields.secondExpression);
     }
     return { schemaVersion: 1, kind, ...fields, expression: draft.expression.trim(), radius,
-      yaw: number(draft.yaw, -360, 360, '水平角'), pitch: number(draft.pitch, -89, 89, '仰角'),
+      yaw: number(draft.yaw, -360, 360, '水平角'), pitch: number(draft.pitch, -90, 90, '仰角'),
+      panX: number(draft.panX ?? 0, -4, 4, '水平平移'), panY: number(draft.panY ?? 0, -4, 4, '垂直平移'),
+      equalScale: draft.equalScale === true,
       zoom: number(draft.zoom, 0.4, 4, '缩放'), slice: number(draft.slice, -limit, limit, '截面位置'),
       showSlice: draft.showSlice === true };
   }
@@ -61,6 +64,42 @@ export function spatialSource(kind, draft) {
   return { schemaVersion: 1, kind, points: draft.points.map(point), center: point(draft.center),
     radius: number(draft.radius, 0.001, 2e6, '视野半径'),
     medians: draft.medians === true, heights: draft.heights === true, circle: draft.circle === true };
+}
+
+// Cut partially defined cells back to a finite domain boundary (e.g. the
+// equator of an upper hemisphere). A pole is not a finite boundary: require
+// convergence in height as well as a bracket in the x,y domain.
+function domainFace(ids,vertices,sample,r,span,edges) {
+  const valid=ids.map(k=>Number.isFinite(vertices[k][2]));
+  if (valid[0]===valid[2] && valid[1]===valid[3]) return;
+  const boundary=(a,b)=>{
+    const key=a+','+b;
+    if (edges.has(key)) return edges.get(key);
+    const [x,y,z]=vertices[a], [u,v]=vertices[b];
+    let lo=0,hi=1,height=z,previous=z;
+    for(let i=0;i<32;i++) {
+      const t=(lo+hi)/2;
+      const value=sample((x+t*(u-x))*r,(y+t*(v-y))*r);
+      if (Number.isFinite(value)) { lo=t;height=value; }
+      else hi=t;
+      if (i===20) previous=height;
+    }
+    if (Math.abs(height-previous)>span*.002 || Math.abs(height-z)>span*.65) return;
+    const index=lo<1e-8 ? a : vertices.push([x+lo*(u-x),y+lo*(v-y),height])-1;
+    edges.set(key,index);
+    return index;
+  };
+  const ring=new Set();
+  for(let k=0;k<4;k++) {
+    if (valid[k]) ring.add(ids[k]);
+    const next=(k+1)%4;
+    if (valid[k]!==valid[next]) {
+      const vertex=valid[k]?boundary(ids[k],ids[next]):boundary(ids[next],ids[k]);
+      if (vertex===undefined) return;
+      ring.add(vertex);
+    }
+  }
+  if (ring.size>=3) return [...ring];
 }
 
 export function sampleSurface(expression, r, steps = 48) {
@@ -81,19 +120,47 @@ export function sampleSurface(expression, r, steps = 48) {
       vertices.push([2*i/steps-1, 2*j/steps-1, z]);
     }
   }
-  const span = hi - lo || Math.max(1, Math.abs(hi)*.1);
-  const height = z => (z - lo) / span * 1.55 - (lo === hi ? 0 : .775);
+  const initialSpan=hi-lo || Math.max(1,Math.abs(hi)*.1);
+  const edges=new Map(),boundaryFaces=[];
   for (let i=0; i<steps; i++) for (let j=0; j<steps; j++) {
     const k=i*stride+j;
     const ids=[k,k+stride,k+stride+1,k+1];
     const [a,b,c,d]=ids.map(n=>vertices[n][2]);
+    if (!Number.isFinite(a+b+c+d)) {
+      const ring=domainFace(ids,vertices,sample,r,initialSpan,edges);
+      if (ring) {
+        boundaryFaces.push(ring);
+        for (const index of ring) {
+          const z=vertices[index][2];
+          lo=Math.min(lo,z);hi=Math.max(hi,z);
+        }
+      } else holes++;
+      continue;
+    }
     const mid=sample(coord(i+.5),coord(j+.5));
     // Skip cells containing a hole or an abrupt change through a pole.
-    if (!Number.isFinite(a+b+c+d+mid) || Math.max(a,b,c,d)-Math.min(a,b,c,d) > span*.56 ||
-        Math.abs(mid-(a+b+c+d)/4) > span*.19) { holes++; continue; }
-    const dx=(b+c-a-d)*steps*.3875/span, dy=(c+d-a-b)*steps*.3875/span;
-    faces.push({ ids, i, j, level: lo === hi ? .5 : clamp((mid-lo)/span,0,1),
-      light: (.8+dx*.4+dy*.3)/Math.hypot(dx,dy,1) });
+    if (!Number.isFinite(mid) || Math.max(a,b,c,d)-Math.min(a,b,c,d) > initialSpan*.56 ||
+        Math.abs(mid-(a+b+c+d)/4) > initialSpan*.19) { holes++; continue; }
+    faces.push({ids,i,j,mid});
+  }
+  const span = hi - lo || Math.max(1, Math.abs(hi)*.1);
+  const height = z => (z - lo) / span * 1.55 - (lo === hi ? 0 : .775);
+  for(const ids of boundaryFaces) {
+    const mid=ids.reduce((sum,k)=>sum+vertices[k][2],0)/ids.length;
+    faces.push({ids,i:-1,j:-1,mid});
+  }
+  for (const face of faces) {
+    const {ids,mid}=face;
+    let dx=0,dy=0,area=0;
+    for(let k=0;k<ids.length;k++) {
+      const [x,y,z]=vertices[ids[k]], [u,v,w]=vertices[ids[(k+1)%ids.length]];
+      dx+=(v-y)*(z+w-2*mid);
+      dy+=(x-u)*(z+w-2*mid);
+      area+=x*v-y*u;
+    }
+    dx*=1.55/span;dy*=1.55/span;
+    face.level=lo===hi?.5:clamp((mid-lo)/span,0,1);
+    face.light=(.8*area+dx*.4+dy*.3)/(Math.hypot(dx,dy,area)||1);
   }
   if (!faces.length) throw new RangeError('当前范围没有可绘制的曲面，请调整公式或范围。');
   return { worldVertices:vertices.map(([u,v,z])=>[u*r,v*r,z]), vertices: vertices.map(([u,v,z])=>[u,v,height(z)]), faces, holes, lo, hi, span, height, sample, r };

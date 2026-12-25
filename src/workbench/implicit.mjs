@@ -1,5 +1,6 @@
 import { compileImplicitExpression } from '../magic-notebook/tools/function-sampler.mjs';
 import { normalizeFunctionInput } from './math-assets.mjs';
+import { largerRadius } from './section-settings.mjs';
 
 export function isImplicit(raw) {
   const text = String(raw).trim();
@@ -28,15 +29,45 @@ function crossing(a,b,sample) {
   if (a===0) return 0;
   if (b===0) return 1;
   let u=0,v=1;
-  const tolerance=Math.max(Math.abs(a),Math.abs(b))*.08;
-  for(let step=0;step<6;step++){
-    const t=u+(v-u)*a/(a-b);
+  const tolerance=Math.max(Math.abs(a),Math.abs(b))*1e-6;
+  for(let step=0;step<20;step++){
+    const t=step%4===3 ? (u+v)/2 : u+(v-u)*a/(a-b);
     const value=sample(t);
     if(!Number.isFinite(value))return null;
     if(Math.abs(value)<=tolerance)return t;
     if ((value<0)===(a<0)) {u=t;a=value;} else {v=t;b=value;}
   }
   return null;
+}
+
+// A surface-net vertex lies inside the true arc for a convex surface. Take
+// short normal steps towards F=0, retaining the original cell and any open
+// edges pinned to the sampling box. Reject unreliable steps near poles.
+function refineVertex(vertex,origin,h,r,field,fixed) {
+  const point=vertex.slice(), delta=h*.001;
+  const value=()=>field(point[0]*r,point[1]*r,point[2]*r);
+  let f=value();
+  for (let k=0;k<2 && f && Number.isFinite(f);k++) {
+    const gradient=point.map((x,d)=>{
+      if (fixed[d]) return 0;
+      point[d]=x+delta; const plus=value();
+      point[d]=x-delta; const minus=value();
+      point[d]=x;
+      return (plus-minus)/(2*delta);
+    });
+    const norm=Math.hypot(...gradient);
+    if (!norm || Math.abs(f/norm)>h*.5) break;
+    for (let d=0;d<3;d++) {
+      const min=origin[d]*h-1;
+      if (!fixed[d]) point[d]=Math.max(min,Math.min(min+h,point[d]-(f/norm)*gradient[d]/norm));
+    }
+    const next=value();
+    if (!(Math.abs(next)<Math.abs(f))) break;
+    vertex=point.slice();
+    if (Math.abs(next/norm)<1e-8) break;
+    f=next;
+  }
+  return vertex;
 }
 
 // Surface nets. A sign-changing voxel has one vertex, the mean of its edge
@@ -67,7 +98,7 @@ export function sampleImplicit(expression,r,n=34) {
       if(v<0)mask|=1<<b;
     }
     if(bad || mask===0 || mask===255)continue;
-    const sum=[0,0,0], origin=[i,j,k];
+    const sum=[0,0,0], origin=[i,j,k], fixed=[0,0,0], boundary=[];
     let count=0;
     for(let axis=0;axis<3;axis++){
       for(let b=0;b<8;b++){
@@ -81,13 +112,25 @@ export function sampleImplicit(expression,r,n=34) {
         });
         if(t===null){bad=true;break;}
         q[axis]+=t;
-        for(let d=0;d<3;d++)sum[d]+=q[d]*h-1;
+        for(let d=0;d<3;d++) {
+          sum[d]+=q[d]*h-1;
+          if (q[d]===0 || q[d]===n) {
+            fixed[d]=q[d]===0?-1:1;
+            boundary.push(q);
+          }
+        }
         count++;
       }
       if(bad)break;
     }
     if(bad || !count){holes++;continue;}
-    const v=sum.map(value=>value/count);
+    // An isolated contact with two box faces does not imply that their
+    // intersection belongs to the surface. Pin only unambiguous edges.
+    if (fixed.filter(Boolean).length>1) fixed.fill(0);
+    const average=fixed.some(Boolean)
+      ? sum.map((_,d)=>fixed[d] || boundary.reduce((total,q)=>total+q[d]*h-1,0)/boundary.length)
+      : sum.map(value=>value/count);
+    const v=refineVertex(average,origin,h,r,field,fixed);
     positions[p]=vertices.length;vertices.push(v);
     lo=Math.min(lo,v[2]*r); hi=Math.max(hi,v[2]*r);
     for(let axis=0;axis<3;axis++){
@@ -104,7 +147,30 @@ export function sampleImplicit(expression,r,n=34) {
       if(faces.length>24000)throw new RangeError('曲面过于密集，请缩小采样范围。');
     }
   }
-  if(!faces.length)throw new RangeError('当前范围没有检测到过零曲面。请检查方程或改变范围。');
+  if(!faces.length){
+    const error=new RangeError('当前范围没有检测到过零曲面。请检查方程或改变范围。');
+    const center=field(0,0,0);
+    // Distinguish a small box inside a sphere from an everywhere-invalid
+    // expression. Only suggest expansion if a change of sign is observed.
+    if (Number.isFinite(center) && center && !holes) {
+      let found=null;
+      const candidate=largerRadius(r,R=>{
+        let both=false,signed=0;
+        for(let k=-6;k<=6;k++)for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){
+          const v=field(R*i/6,R*j/6,R*k/6);
+          if(!Number.isFinite(v))continue;
+          if(v*center<0 && !found)found=R;
+          if (Math.max(Math.abs(i),Math.abs(j),Math.abs(k))===6 && v){
+            if (signed*v<0) both=true;
+            signed=v;
+          }
+        }
+        return !found || both || signed*center>0;
+      });
+      if(found)error.nextRadius=Math.max(found,candidate);
+    }
+    throw error;
+  }
   return {implicit:true,field,vertices,faces,lo,hi,holes,r};
 }
 

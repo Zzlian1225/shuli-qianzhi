@@ -1,0 +1,113 @@
+/* The stock image hint advertises double-click cropping, which the board
+   explicitly replaces with editing when a math asset is selected. */
+.workbench:has(#editMathSelection:not([hidden])) .excalidraw .HintViewer {
+  display: none;
+}
+#workbenchFormula {
+  inset: clamp(10px, 8vh, 78px) 0 auto;
+  margin-inline: auto;
+  width: min(596px, calc(100% - 20px));
+  max-height: calc(100% - 2 * clamp(10px, 8vh, 78px));
+  padding: 0;
+  --formula-pad: 18px;
+}
+#workbenchFormula > header {
+  margin: 0;
+  min-height: 54px;
+  border-bottom: 1px solid var(--shuli-border);
+  padding: 0 var(--formula-pad);
+}
+#formulaTemplates {
+  display: flex;
+  gap: 4px;
+  padding: 10px var(--formula-pad);
+  flex-wrap: wrap;
+}
+#formulaTemplates button {
+  flex: 1 0 36px;
+  border: none;
+  font: 19px/1.1 var(--font-math);
+  min-height: 38px;
+  background: var(--shuli-canvas);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+#formulaTemplates button:nth-last-child(-n+2) {
+  font: 14px var(--font-body);
+  flex-basis: 48px;
+}
+#formulaTemplates button:is(:focus-visible,:hover) {
+  background: var(--shuli-accent-soft);
+  color: var(--shuli-accent);
+}
+#formulaForm textarea {
+  display: block;
+  font: 16px/1.55 ui-monospace, Consolas, monospace;
+  color: var(--shuli-text);
+  margin: 0 var(--formula-pad);
+  padding: 10px 12px;
+  width: calc(100% - 2 * var(--formula-pad));
+  max-height: 36vh;
+  min-height: 68px;
+  resize: vertical;
+  background: var(--shuli-canvas);
+  border: 1px solid var(--shuli-border);
+  border-radius: 7px;
+}
+#formulaForm :is(textarea,select):focus-visible {
+  outline: 2px solid var(--shuli-focus);
+  outline-offset: 1px;
+}
+#formulaPreview {
+  display: flex;
+  align-items: center;
+  min-height: 118px;
+  max-height: 30vh;
+  overflow: auto;
+  color: var(--shuli-text-muted);
+  margin: 0 var(--formula-pad);
+  justify-content: safe center;
+  padding: 12px 0;
+}
+#formulaPreview:empty { display: none; }
+#formulaPreview img { flex: none; max-width: none; }
+#formulaPreview[aria-busy] img { opacity: .56; }
+[data-theme="dark"] #formulaPreview img { filter: invert(93%) hue-rotate(180deg); }
+#workbenchFormula .workbench-error {
+  margin: var(--formula-pad);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#formulaForm footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px var(--formula-pad);
+  border-top: 1px solid var(--shuli-border);
+}
+#formulaForm label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+#formulaSize {
+  border-radius: 7px;
+  border: 1px solid var(--shuli-border);
+  min-height: 36px;
+  padding: 0 7px;
+  background: var(--shuli-canvas);
+  color: var(--shuli-text);
+  font: inherit;
+}
+@media (max-width: 520px), (max-height: 620px) {
+  #workbenchFormula {
+    --formula-pad: 12px;
+    inset: 6px 0 auto;
+    max-height: calc(100% - 12px);
+  }
+  #formulaTemplates { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #formulaPreview { min-height: 92px; }
+  #formulaForm footer button { padding-inline: 8px; }
+}

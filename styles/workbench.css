@@ -264,21 +264,6 @@
 .workbench[data-solution] .workbench-header { padding: 6px 12px; }
 .workbench[data-solution] .workbench-actions { flex-wrap: nowrap; overflow: visible; }
 
-/* Keep the graph alongside the controls, with orthographic views on its edge. */
-#workbenchMath:has(#spatialForm[data-kind=surface]:not([hidden])) {
-  width:min(1210px,calc(100% - 28px)); padding:15px 20px; top:12px; max-height:calc(100% - 24px);
-}
-#spatialForm[data-kind=surface] { gap:10px 20px; grid-template-columns:minmax(270px,29%) minmax(0,1fr); }
-#spatialForm[data-kind=surface] .spatial-details { padding-top:5px; }
-#spatialForm[data-kind=surface] .spatial-stage { position:sticky; top:0; }
-#spatialForm[data-kind=surface] .spatial-footer { position:sticky; z-index:2; bottom:-15px; background:var(--shuli-surface-strong); padding-block:10px; }
-#spatialPlot[data-tool=surface] { max-height:clamp(305px,50dvh,510px); }
-#spatialPlot[data-tool=surface].has-views { min-height:360px; }
-#spatialForm[data-kind=surface] .spatial-presets { margin-top:7px; gap:5px; }
-.workbench .plot-editor #spatialForm[data-kind=surface] :is(.spatial-presets,#sectionModes,.projection-choices) button,
-.workbench .plot-editor #switchSurfaces {
-  padding:4px; min-height:31px; font-size:12px; min-width:0; transition:background-color .16s ease, color .16s ease;
-}
 .section-heading, .section-side, .section-lessons, .section-options { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .section-lessons { margin-bottom:10px; }
 .section-lessons span, .section-heading, #sectionLegend { font-weight:600; }
@@ -300,51 +285,3 @@
 .section-side select { width:100%; }
 .section-options { justify-content:start; flex-wrap:wrap; gap:1px 16px; margin-bottom:5px; }
 #sectionLegend { color:var(--shuli-warning); margin-top:9px; font-variant-numeric:tabular-nums; }
-#regionNote { margin:9px 0 0; color:var(--shuli-text-muted); font-size:12px; }
-#spatialForm[data-kind=surface] details { margin-bottom:0; }
-#spatialForm[data-kind=surface] summary { padding:9px 0; }
-@media (max-width:1050px) {
-  #spatialPlot[data-tool=surface].has-views {min-height:414px;}
-}
-@media (max-width:780px) {
-  #workbenchMath:has(#spatialForm[data-kind=surface]:not([hidden])) { inset:5px; padding:12px; width:auto; max-height:none; }
-  #spatialForm[data-kind=surface] .spatial-stage {position:static;}
-  #spatialForm[data-kind=surface] .spatial-footer {bottom:-12px;}
-  .workbench .plot-editor #spatialForm[data-kind=surface] :is(.spatial-presets,#sectionModes,.projection-choices) button {min-height:36px;}
-  #spatialForm[data-kind=surface] .spatial-presets {display:flex; overflow-x:auto; padding-bottom:3px; scrollbar-width:thin;}
-  #spatialForm[data-kind=surface] .spatial-presets button[data-example] {flex:0 0 auto; padding-inline:10px;}
-  #spatialPlot[data-tool=surface] { max-height:460px; }
-  .section-lessons select {max-width:calc(100% - 70px);}
-}
-@media (max-width:500px) {
-  .section-options {gap:6px;}
-  .section-options .spatial-check {gap:5px;}
-  #spatialForm[data-kind=surface] .slice-control {gap:8px; grid-template-columns:auto minmax(40px,1fr) 70px;}
-  #spatialPlot[data-tool=surface].has-views {min-height:380px;}
-  #spatialForm[data-kind=surface] .spatial-reading {gap:8px 14px;}
-}
-
-#pairCutRow { margin:6px 0; }
-#pairCutRow select { min-width:0; }
-@media (min-width:781px) and (max-height:890px) {
-  .workbench #workbenchMath:has(#spatialForm[data-kind=surface]:not([hidden])) {padding-block:9px;top:5px;max-height:calc(100% - 10px);}
-  #workbenchMath:has(#spatialForm[data-kind=surface]:not([hidden])) > header {margin-bottom:7px;padding-bottom:7px;}
-  #spatialForm[data-kind=surface] {row-gap:5px;grid-template-columns:minmax(270px,30%) minmax(0,1fr);}
-  #spatialForm[data-kind=surface] .spatial-footer {bottom:-9px; padding-block:6px;}
-  #spatialForm[data-kind=surface] .spatial-presets {display:flex; overflow-x:auto; scrollbar-width:thin; padding-bottom:4px;}
-  #spatialForm[data-kind=surface] .spatial-presets button[data-example] {padding-inline:9px;flex:0 0 auto;}
-  #spatialForm[data-kind=surface] :is(.section-lessons,.spatial-check,#secondSurface) {min-height:30px;margin-bottom:3px;}
-  #spatialForm[data-kind=surface] .spatial-details {padding-top:2px;}
-  #spatialForm[data-kind=surface] :is(.section-lessons select,.workbench-field input,.plane-normal input) {min-height:30px;padding-block:4px;}
-  #spatialForm[data-kind=surface] .spatial-reading {gap:6px 16px; margin-top:7px;}
-  #spatialForm[data-kind=surface] .spatial-reading div {display:flex; gap:6px; align-items:baseline;}
-  #spatialForm[data-kind=surface] .spatial-caption {margin-top:4px;}
-  #spatialForm[data-kind=surface] #sliceControl {margin-top:5px;}
-  #spatialPlot[data-tool=surface] {max-height:47dvh;}
-}
-@media (max-width:780px) {
-  #spatialForm[data-kind=surface] .spatial-footer {position:static;}
-  #spatialForm[data-kind=surface] .section-side select {min-height:38px;}
-  #spatialForm[data-kind=surface] #planeParameters {margin-bottom:6px;}
-  #spatialForm[data-kind=surface] .spatial-frame {scroll-margin:10px;}
-}

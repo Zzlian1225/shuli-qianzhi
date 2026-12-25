@@ -1,4 +1,7 @@
+import { bindBoardOrbit } from './board-orbit.mjs';
 import { mathAt, plotMembers, singlePlot } from './math-selection.mjs';
+import { createFormulaEditor } from './formula-editor.mjs';
+import { formulaDimensions, formulaView, formulaViewFiles, portableFiles } from './formula-assets.mjs';
 import { createSpatialEditor } from './spatial-editor.mjs';
 import { createPlotEditor } from './plot-editor.mjs';
 import React from 'react';
@@ -28,6 +31,10 @@ if (forSolution) {
 }
 const plotEditor = createPlotEditor();
 const spatialEditor = createSpatialEditor({ commit:commitSpatial, backToFunction:()=>plotEditor.update() });
+// This edition can switch themes without reloading the canvas. Excalidraw
+// adapts SVG previews on each theme change. Shared scenes keep the PNG.
+const adaptFormulaView = true;
+const formulaEditor = createFormulaEditor({ commit:commitSpatial });
 const readSession = () => { try { return JSON.parse(localStorage.getItem('mathStudySession') || 'null'); } catch { return null; } };
 const owner = readWorkspaceOwner(readSession());
 let storage;
@@ -80,7 +87,7 @@ function restoreBoard(scene) {
 }
 
 function liveScene() {
-  return { elements: api.getSceneElementsIncludingDeleted(), appState: paper.saved(api.getAppState()), files: api.getFiles() };
+  return { elements: api.getSceneElementsIncludingDeleted(), appState: paper.saved(api.getAppState()), files: portableFiles(api.getFiles()) };
 }
 
 function notice(message, { copy = false, reload = false } = {}) {
@@ -125,7 +132,7 @@ function sceneSnapshot() {
 // A temporary, isolated canvas. Only a flattened PNG crosses the submission boundary.
 async function exportIllustration() {
   if (!api || !checkOwner()) throw new Error('画布尚未就绪或账号已切换。');
-  if (panel === 'math') throw new Error('请先把数学图形插入画布，或关闭绘图面板。');
+  if (panel === 'math' || panel === 'formula') throw new Error('请先把公式或图形插入画布，或关闭编辑面板。');
   const scene = sceneSnapshot();
   scene.elements = scene.elements.filter(element => !element.isDeleted);
   if (!scene.elements.length) throw new Error('请先在画布上绘图。');
@@ -196,8 +203,11 @@ function sceneChanged(elements, appState, files) {
   const selected = elements.filter((element) => !element.isDeleted && appState.selectedElementIds?.[element.id]);
   const math = singlePlot(selected);
   $('#editMathSelection').hidden = !math || appState.viewModeEnabled || selected.some(e=>e.locked);
+  const formula = math?.customData.shuli.kind === 'formula';
+  const editLabel = formula ? '编辑公式' : math?.customData.shuli.kind==='surface' ? '调整三维图' : '编辑图形';
+  if ($('#editMathSelection').textContent !== editLabel) $('#editMathSelection').textContent = editLabel;
   const source = selected.find((element) => element.customData?.shuli?.kind === 'clip');
-  $('#workbenchSelectionStatus').textContent = math ? '双击或 Ctrl + 右键编辑数学图形 · Ctrl 拖动对齐' : source ? '裁片已选中 · Ctrl 拖动对齐 · 素材面板中可回到出处' : '按住 Ctrl 拖动对齐 · 空格平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
+  $('#workbenchSelectionStatus').textContent = math?.customData.shuli.kind==='surface' ? 'Alt 拖动旋转 · 双击编辑' : math ? '双击或 Ctrl + 右键编辑' + (formula ? '公式' : '数学图形') + ' · Ctrl 拖动对齐' : source ? '裁片已选中 · 素材面板中可回到出处' : '按住 Ctrl 拖动对齐 · 空格拖动平移 · Ctrl+滚轮缩放 · Ctrl+Z 撤销';
 }
 
 function emptyScene() {
@@ -216,7 +226,7 @@ function applyScene(record) {
   title.value = record.title;
   if (api) {
     api.resetScene();
-    api.addFiles(Object.values(restored.files));
+    api.addFiles(Object.values(formulaViewFiles(restored,adaptFormulaView)));
     api.updateScene({ elements: restored.elements, appState: { ...restored.appState, selectedElementIds: {}, viewModeEnabled: Boolean(record.sharedProject) }, captureUpdate: CaptureUpdateAction.NEVER });
     api.history.clear();
   }
@@ -242,7 +252,8 @@ async function makeNew({ scene = emptyScene(), newTitle = '未命名画板', sav
 
 function closePanel() {
   // Excalidraw scopes keyboard events to its root. Restore them after editing.
-  const returnFocus = panel === 'math' || panel === 'paper';
+  const returnFocus = panel === 'paper' || panel === 'math' || panel === 'formula';
+  if (panel === 'formula') formulaEditor.close();
   document.querySelectorAll('.workbench-panel').forEach((element) => { element.hidden = true; });
   document.querySelectorAll('[data-workbench-panel]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
   panel = '';
@@ -251,6 +262,7 @@ function closePanel() {
 
 async function openPanel(name, picked = null) {
   if (panel === name) { closePanel(); return; }
+  if (name === 'formula' && (!api || !canEditCanvas())) return;
   closePanel(); panel = name;
   const selector = `#workbench${name[0].toUpperCase()}${name.slice(1)}`;
   $(selector).hidden = false;
@@ -262,6 +274,11 @@ async function openPanel(name, picked = null) {
   }
   if (name === 'materials') await renderMaterials();
   if (name === 'math') { readSelectedFunction(picked); }
+  if (name === 'formula') {
+    const ids = api.getAppState().selectedElementIds;
+    const choice = picked || singlePlot(api.getSceneElements().filter(e=>ids?.[e.id]));
+    formulaEditor.open(choice?.customData.shuli.kind==='formula' && !choice.locked ? choice : null);
+  }
   if (name === 'shared') await renderSharedPanel();
 }
 
@@ -301,10 +318,10 @@ function canEditCanvas() {
   return true;
 }
 
-function insertElements(elements) {
+function insertElements(elements, fitToContent = true) {
   if (!canEditCanvas()) return;
   api.updateScene({ elements: [...api.getSceneElementsIncludingDeleted(), ...elements], appState: { selectedElementIds: Object.fromEntries(elements.map((element) => [element.id, true])), activeTool: { ...api.getAppState().activeTool, type: 'selection', locked: false } }, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-  api.scrollToContent(elements, { fitToContent: true, animate: false });
+  api.scrollToContent(elements, { fitToContent, animate: false });
 }
 
 async function blobDataUrl(blob) {
@@ -392,18 +409,21 @@ function commitSpatial(source, target, dataURL) {
   }
   const fileId = uid('spatial');
   const customData = { ...original?.customData, shuli: { kind:source.kind, source } };
-  const patch = { fileId, customData, status:'saved' };
+  const formula = source.kind === 'formula';
+  const dimensions = formula ? formulaDimensions(source,original) : {};
+  const patch = { fileId, customData, status:'saved', ...dimensions };
+  const { width=640, height=400 } = dimensions;
   const elements = original ? [newElementWith(original, patch)] : convertToExcalidrawElements([{
-    type:'image', id:uid('diagram'), ...diagramPlacement(640,400), width:640,height:400,scale:[1,1],...patch,
+    type:'image', id:uid('diagram'), ...diagramPlacement(width,height), width,height,scale:[1,1],...patch,
   }], { regenerateIds:false });
   const [next] = elements;
   if (!next) throw new Error('未能创建图形，请重试。');
-  api.addFiles([{ id:fileId, mimeType:'image/png', dataURL, created:Date.now() }]);
+  api.addFiles([formulaView({ id:fileId, mimeType:'image/png', dataURL, created:Date.now() },formula && adaptFormulaView)]);
   if (original) {
-    // Keep the identity, layer order, rotation and on-canvas size, even for duplicates.
+    // Keep identity, layer order and rotation, even for duplicates.
     api.updateScene({ elements:api.getSceneElementsIncludingDeleted().map(e=>e.id===original.id ? next : e),
       appState:{ selectedElementIds:{[next.id]:true} }, captureUpdate:CaptureUpdateAction.IMMEDIATELY });
-  } else insertElements(elements);
+  } else insertElements(elements, !formula);
   dirty=true;
   closePanel();
   void saveNow();
@@ -420,7 +440,7 @@ function readSelectedFunction(picked) {
   plotEditor.load(source);
   $('#workbenchMathInsert').textContent = source ? '更新图形' : '插入图形';
   $('#workbenchMathNew').hidden = !source;
-  $('#workbenchMathEditHint').textContent='正在编辑选中的函数。更新保留原位置与尺寸，可通过撤销恢复。';
+  $('#workbenchMathEditHint').textContent='更新时保留位置与尺寸';
   $('#workbenchMathEditHint').hidden = !source;
   spatialEditor.open(selected);
 }
@@ -611,7 +631,7 @@ async function applySharedScene(scene, { preserveViewport = false } = {}) {
   const view = api.getAppState();
   const restored = restoreBoard(scene);
   if (preserveViewport) paper.scroll(view.scrollX, view.scrollY, view.zoom);
-  api.resetScene(); api.addFiles(Object.values(restored.files));
+  api.resetScene(); api.addFiles(Object.values(formulaViewFiles(restored,adaptFormulaView)));
   api.updateScene({ elements: restored.elements, appState: { ...restored.appState, ...(preserveViewport ? { scrollX: view.scrollX, scrollY: view.scrollY, zoom: view.zoom } : {}), selectedElementIds: {}, viewModeEnabled: readLocked || !sharedVerified || sharedState.status().role === 'viewer' }, captureUpdate: CaptureUpdateAction.NEVER });
   api.history.clear();
   currentScene = scene;
@@ -809,13 +829,15 @@ function bindMathShortcuts() {
     api.updateScene({appState:{selectedElementIds:Object.fromEntries(members.map(e=>[e.id,true])),
       selectedGroupIds:{},croppingElementId:null,isCropping:false,contextMenu:null},
       captureUpdate:CaptureUpdateAction.NEVER});
-    void openPanel('math',picked);
+    void openPanel(picked.customData.shuli.kind==='formula'?'formula':'math',picked);
   };
   $('#editMathSelection').onclick=()=>{
-    if(panel==='math')return;
+    if(panel==='math'||panel==='formula')return;
     const selected=api.getAppState().selectedElementIds;
     edit(singlePlot(api.getSceneElements().filter(e=>selected[e.id])));
   };
+  bindBoardOrbit(host,{target,state:()=>api.getAppState(),commit:commitSpatial,notice,
+    allow:()=>!panel&&!blocked&&!api.getAppState().viewModeEnabled&&canEditCanvas()});
   const modified=e=>e.ctrlKey||e.metaKey;
   host.addEventListener('pointerdown',e=>{
     if(e.button===2 && modified(e) && target(e))stop(e);
@@ -911,11 +933,12 @@ async function start() {
     const projectId = query.get('project') || loaded?.sharedProject?.id;
     if (!loaded && !query.get('project')) { dirty = true; scheduleSave(); }
     if (query.get('panel') === 'materials' || query.get('clip')) void openPanel('materials');
-    else if (!projectId && !loaded?.sharedProject && ['surface','geometry','construction','triangle','polar','implicit'].includes(query.get('tool'))) {
+    else if (!projectId && !loaded?.sharedProject && ['surface','geometry','construction','triangle','polar','implicit','region','formula'].includes(query.get('tool'))) {
       requestAnimationFrame(()=>{
         if (blocked) return;
-        void openPanel('math');
         const tool=query.get('tool');
+        if(tool==='formula')return void openPanel('formula');
+        void openPanel('math');
         if(tool==='surface') spatialEditor.openSurface(query.get('lesson'));
         else if(tool==='implicit')spatialEditor.openImplicit();
         else spatialEditor.select(tool==='geometry'?'construction':tool==='triangle'?'geometry':tool);
@@ -925,6 +948,7 @@ async function start() {
   };
   const canvasRoot = createRoot($('#workbenchCanvas'));
   const initialData = restoreBoard(currentScene);
+  initialData.files=formulaViewFiles(initialData,adaptFormulaView);
   initialData.appState.viewModeEnabled = Boolean(loaded?.sharedProject || query.get('project'));
   const canvasProps = {
     initialData, excalidrawAPI: ready, onChange: sceneChanged, onScrollChange: paper.scroll,

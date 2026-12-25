@@ -25,6 +25,19 @@ export const sectionExamples = {
 export const projectionAxes = {xy:[0,1],xz:[0,2],yz:[1,2]};
 export const planeName = {xy:'xOy',xz:'xOz',yz:'yOz'};
 
+// Probe a few larger boxes before proposing a radius. Never resize a saved
+// scene automatically, or chase the ends of an unbounded cylinder forever.
+export function largerRadius(radius, touches) {
+  if (radius>=1e5) return null;
+  const next=factor=>Math.min(1e5,Number((factor*radius).toPrecision(5)));
+  if (touches) for (const factor of [1.25,1.6,2,3,4,6,8]) {
+    const r=next(factor);
+    if (!touches(r)) return r;
+    if (r===1e5) break;
+  }
+  return next(1.6);
+}
+
 export function sectionSettings(draft) {
   const src = { ...sectionDefaults };
   for (const key of Object.keys(src)) if (Object.hasOwn(draft,key)) src[key]=draft[key];

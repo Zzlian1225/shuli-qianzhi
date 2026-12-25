@@ -83,18 +83,23 @@ function plotViews(pen,model,box) {
   ctx.restore();
 }
 
+export function surfaceFrame(w,h,hasViews) {
+  const row=w<530;
+  const strip=hasViews?(row?Math.min(h*.37,154):Math.min(200,Math.max(141,w*.254))):0;
+  const width=w-(row?0:strip),height=h-(row?strip:0);
+  return {row,strip,width,height};
+}
+
 export function renderSection(canvas,s,model,frame,pen) {
   const {w,h,dark}=frame;
   const {ctx,path,label,colors:c}=pen;
   const {bounds,cut,plane,section,views,first,other,faces,trim}=model;
-  const row=w<530;
-  const strip=views.length?(row?Math.min(h*.37,154):Math.min(200,Math.max(141,w*.254))):0;
-  const width=w-(row?0:strip),height=h-(row?strip:0);
+  const {row,strip,width,height}=surfaceFrame(w,h,views.length);
   const a=s.yaw*Math.PI/180,b=s.pitch*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
-  const top=(first.implicit||other?.implicit)?1:.775;
+  const top=s.equalScale?(bounds[2][1]-bounds[2][0])/(2*s.radius):(first.implicit||other?.implicit)?1:.775;
   const span=Math.abs(ca)+Math.abs(sa);
   const scale=s.zoom*Math.min((width-32)/(2*span),(height-59)/(2*(span*Math.abs(sb)+top*cb)));
-  const cx=width/2,cy=height/2+8;
+  const cx=width*(.5+(s.panX||0)),cy=height*(.5+(s.panY||0))+8;
   const project=([x,y,z])=>{
     const u=ca*x-sa*y, v=sa*x+ca*y;
     return [cx+scale*u,cy+scale*(sb*v-cb*z),cb*v+sb*z];
@@ -177,6 +182,7 @@ export function renderSection(canvas,s,model,frame,pen) {
   if (section) label('截面积 ≈ '+fmt(section.area),[width-12,height-(views.length?33:15)],c.amber,11,'right',width-88);
   ctx.restore();
   if(views.length)plotViews(pen,model,row?{x:0,y:height,w,h:strip,row}:{x:width,y:0,w:strip,h,row});
+  canvas.dataset.clipped=String(!!model.clipped);
   canvas.dataset.faces=String(faces.length);
   canvas.dataset.sections=String(cut.lines.length);
   canvas.dataset.views=views.map(v=>v.plane).join(',');

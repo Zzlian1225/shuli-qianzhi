@@ -69,8 +69,8 @@ export function createPlotEditor() {
       const guide = asset.guides[active];
       $('plotReadout').textContent = guide ? [
         guide.type==='secant'?'割线':'切线', '斜率 ≈ '+format(guide.slope), 'y ≈ '+format(guide.slope)+'x '+(guide.intercept<0?'− ':'+ ')+format(Math.abs(guide.intercept)),
-        guide.points.some(p=>!p.visible)?'点在视野外，可调整范围':'拖动圆点调整横坐标'
-      ].join('   ·   ') : '选择函数，添加切点或割线。';
+        guide.points.some(p=>!p.visible)?'点在视野外，可调整范围':''
+      ].filter(Boolean).join('   ·   ') : '';
       error.hidden = true; insert.disabled = false;
       preview.removeAttribute('data-stale');
       return data;

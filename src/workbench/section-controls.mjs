@@ -115,9 +115,23 @@ export function createSectionControls({form,data,remember,refresh}) {
     }
     el('spatialPlot').classList.toggle('has-views',anyProjection(s));
   }
+  let nextRadius;
+  el('growSurface').onclick=()=>{
+    if(!nextRadius)return;
+    change(s=>{s.radius=nextRadius;s.panX=s.panY=0;s.zoom=1;});
+  };
+  function clipping(m) {
+    nextRadius=m.nextRadius;
+    const axes=m.clippedAxes?.join('、');
+    el('clipActions').hidden=!m.clipped&&!nextRadius;
+    el('clipText').textContent=axes?axes+' 方向触及取样边界':'当前取样范围过小';
+    el('growSurface').hidden=!nextRadius;
+    if(nextRadius)el('growSurface').textContent='扩大至 ±'+fmt(nextRadius);
+  }
   function describe(s,m) {
+    clipping(m);
     syncLimits(s,m.bounds);
-    const {pair,custom,projecting,solid}=modes(s);
+    const {pair,custom}=modes(s);
     const legend=el('sectionLegend'), note=el('regionNote');
     const tokens=[];
     if (m.plane) tokens.push(custom?'ax + by + cz = d':'平行 '+direction[sectionAxis(s)]+' 平面');
@@ -126,12 +140,8 @@ export function createSectionControls({form,data,remember,refresh}) {
     if (m.section)tokens.push('截面积 ≈ '+fmt(m.section.area));
     legend.hidden=!tokens.length;
     legend.textContent=tokens.join('   ·   ');
-    const text=[];
-    if (pair && m.plane) text.push('青色为公共体截面，亮线为两曲面交线。');
-    if (solid && !(pair && m.plane)) text.push(pair?'投影取两个所选区域的交集。':m.trim?'投影取裁切后保留的区域。':'投影取主曲面所选一侧，移动截面不改变立体。');
-    if (projecting || m.section) text.push('按视框内区域数值近似，细小结构可能省略。');
-    note.textContent=text.join('');
-    note.hidden=!text.length;
+    note.hidden=true;
+    legend.title=pair && m.plane?'青色为公共体截面，亮线为两曲面交线':'区域及面积按取样范围数值近似';
   }
-  return {sync,describe,fixMode};
+  return {sync,describe,fixMode,clipping};
 }
