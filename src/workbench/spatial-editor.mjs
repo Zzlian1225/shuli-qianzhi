@@ -1,8 +1,11 @@
 import { blankConstruction, constructionSource } from './geometry.mjs';
 import { createConstructionEditor } from './construction-editor.mjs';
 import { drawConstruction } from './construction-canvas.mjs';
-import { isImplicit, sampleImplicit } from './implicit.mjs';
-import { clamp, defaults, distance, fmt, round, sampleSurface, spatialSource, triangle } from './spatial-math.mjs';
+import { sectionAxis, sectionExamples } from './section-settings.mjs';
+import { isImplicit } from './implicit.mjs';
+import { createSectionModel } from './section-model.mjs';
+import { createSectionControls } from './section-controls.mjs';
+import { clamp, defaults, distance, fmt, round, spatialSource, triangle } from './spatial-math.mjs';
 import { drawSurface, drawTriangle, drawPolar } from './spatial-canvas.mjs';
 
 const el = id => document.getElementById(id);
@@ -19,7 +22,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
   const tabs=[...document.querySelectorAll('[data-math-kind]')];
   const fields=[...form.querySelectorAll('[data-key]')];
   const sessions={}, pointers=new Map();
-  let kind='function', current, mesh, model, gesture, raf, inputGroup, wheelTime=0;
+  let kind='function', current, meshFor, model, gesture, raf, inputGroup, wheelTime=0;
   const dark=()=>document.documentElement.dataset.theme==='dark';
   const button=el('spatialSubmit'), error=el('spatialError'), warning=el('spatialWarning');
   const surface=()=>kind==='surface';
@@ -29,13 +32,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
   let geometryMode='construction';
   const free=createConstructionEditor({canvas,active:building,data,remember,refresh,stats});
   const frame=()=>({ w:canvas.clientWidth,h:canvas.clientHeight,ratio:Math.min(2,window.devicePixelRatio||1),dark:dark() });
-  function meshFor(s) {
-    if(!mesh || mesh.expression!==s.expression || mesh.r!==s.radius) {
-      const sample=isImplicit(s.expression)?sampleImplicit:sampleSurface;
-      mesh={ ...sample(s.expression,s.radius), expression:s.expression };
-    }
-    return mesh;
-  }
+  const sections=createSectionControls({form,data,remember,refresh});
   function updateHistory() {
     el('spatialUndo').disabled=!current.past.length;
     el('spatialRedo').disabled=!current.future.length;
@@ -54,11 +51,6 @@ export function createSpatialEditor({ commit, backToFunction }) {
   }
   function controls(skip) {
     const s=data();
-    if(surface() && s.radius>0){
-      const slider=el('surfaceSlice');
-      slider.min=-s.radius;slider.max=s.radius;
-      slider.step=s.radius/100;
-    }
     for(const input of fields){
       if(input.closest('#sliceControl')&&!surface())continue;
       if(input===skip || input.closest('[data-spatial]')?.hidden)continue;
@@ -71,7 +63,11 @@ export function createSpatialEditor({ commit, backToFunction }) {
     }
     for(const b of form.querySelectorAll('[data-vertex]'))b.setAttribute('aria-pressed',String(+b.dataset.vertex===current.selected));
     for(const b of form.querySelectorAll('[data-example]'))b.setAttribute('aria-pressed',String(b.dataset.example===s.expression));
-    el('sliceControl').hidden=!surface()||!s.showSlice;
+    if(surface())sections.sync(s);
+    else{
+      el('sliceControl').hidden=el('sectionLegend').hidden=el('regionNote').hidden=true;
+      canvas.classList.remove('has-views');
+    }
     if(surface())el('surfaceZoom').textContent=Math.round(s.zoom*100)+'%';
     button.textContent=current.conflict?'另存为新图':current.target?'更新图形':'插入图形';
     updateHistory();
@@ -101,13 +97,17 @@ export function createSpatialEditor({ commit, backToFunction }) {
       let hint='', disabled=false;
       if(surface()){
         const m=meshFor(s), cuts=drawSurface(canvas,s,m,f);
-        el('rangeTitle').textContent=m.implicit?'x、y、z 范围 ±r':'x、y 范围 ±r';
-        el('scaleLabel').textContent=m.implicit?'三元隐式 · 三轴等比例':'各轴独立缩放';
-        stats([[m.implicit?'x、y、z 范围':'x、y 范围','±'+fmt(s.radius)],['采样 z 范围',fmt(m.lo)+' 到 '+fmt(m.hi)],
+        sections.describe(s,m);
+        const cube=m.first.implicit||m.other?.implicit;
+        el('rangeTitle').textContent=cube?'x、y、z 范围 ±r':'x、y 范围 ±r';
+        el('scaleLabel').textContent=cube?'三元隐式 · 三轴等比例':'高度独立缩放';
+        stats([['x、y 范围','±'+fmt(s.radius)],['z 范围',m.bounds[2].map(fmt).join(' 到 ')],
           ['视角',fmt(s.yaw)+'° / '+fmt(s.pitch)+'°']]);
-        if(m.holes)hint='部分区域未定义或变化过快，已留空。';
-        if(s.showSlice&&!cuts)hint+='当前截面没有连续交线。';
-        canvas.setAttribute('aria-label','三维曲面 '+s.expression+'，拖动旋转，Ctrl 加滚轮缩放');
+        if(m.first.holes || m.other?.holes)hint='部分区域未定义或变化过快，已留空。';
+        if(m.cut.coincident)hint+='两面重合，没有唯一交线。';
+        else if(s.showSlice&&!cuts)hint+='当前视框内未检测到连续交线。';
+        if(!m.faces.length && m.trim && !m.section?.area)hint+='所选区域在视框内没有可见边界。';
+        canvas.setAttribute('aria-label','三维曲面 '+s.expression+'，'+el('sectionLegend').textContent+'，拖动旋转，Ctrl 加滚轮缩放');
       }else if(building()){
         ({hint,disabled}=free.render(s,f));
         canvas.setAttribute('aria-label','自由作图，选择工具后点击画布构造，移动工具可拖动点和图形');
@@ -151,7 +151,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
     cancelAnimationFrame(raf);raf=requestAnimationFrame(render);
   }
   function reset(){
-    pointers.clear();gesture=null;inputGroup=null;wheelTime=0;mesh=null;model=null;
+    pointers.clear();gesture=null;inputGroup=null;wheelTime=0;meshFor=createSectionModel();model=null;
     for(const k of kinds)sessions[k]=initial(k);
     geometryMode='construction';free.reset();
   }
@@ -171,6 +171,7 @@ export function createSpatialEditor({ commit, backToFunction }) {
     if(form.hidden){backToFunction();return;}
     for(const area of form.querySelectorAll('[data-spatial]'))area.hidden=area.dataset.spatial!==kind;
     canvas.dataset.tool=kind;
+    form.dataset.kind=kind;
     el('plotGesture').textContent=surface()?'拖动旋转 · 双指或 Ctrl + 滚轮缩放':'拖动顶点 · 方向键微调';
     el('scaleLabel').textContent=surface()?'各轴独立缩放':'横纵等比例';
     if(building())el('plotGesture').textContent='点击已有点即可共用 · Ctrl + 滚轮缩放';
@@ -194,11 +195,18 @@ export function createSpatialEditor({ commit, backToFunction }) {
       if(inputGroup!==field || field.type==='checkbox')remember();
       inputGroup=field;
       const key=field.dataset.key, s=data();
-      const n=field.type==='checkbox'?field.checked:field.type==='text'?field.value:field.valueAsNumber;
+      let n=field.type==='checkbox'?field.checked:field.type==='text'?field.value:field.valueAsNumber;
+      if(field.tagName==='SELECT')n=['pairCut','projectionMode'].includes(key)?field.value:Number(field.value);
+      if(surface() && field.id==='surfaceSlice')n=round(n);
       if(key==='x'||key==='y')s.points[current.selected][Number(key==='y')]=n;
       else if(key==='cx'||key==='cy')s.center[Number(key==='cy')]=n;
       else s[key]=n;
-      if(surface() && key==='radius' && n>0)s.slice=clamp(s.slice,-n,n);
+      if(surface()) {
+        if (key==='pairCut')s.slice=0;
+        if (key==='projectionMode' && !s.xy && !s.xz && !s.yz)s.xy=true;
+        if (key==='radius' && n>0 && ['x','y'].includes(sectionAxis(s)))s.slice=clamp(s.slice,-n,n);
+        sections.fixMode(s);
+      }
       refresh(field);
     });
     field.addEventListener('change',()=>{inputGroup=null;});
@@ -329,6 +337,12 @@ export function createSpatialEditor({ commit, backToFunction }) {
       select('function');
     },
     select,
+    openSurface(lesson){
+      if(Object.hasOwn(sectionExamples,lesson)) {
+        Object.assign(sessions.surface.draft,defaults.surface,sectionExamples[lesson]);
+      }
+      select('surface');
+    },
     openImplicit(){
       select('surface');
       data().expression='x^2+y^2+z^2=2.25';

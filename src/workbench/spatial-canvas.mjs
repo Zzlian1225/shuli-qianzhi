@@ -1,6 +1,6 @@
-import { implicitSection } from './implicit.mjs';
+import { renderSection } from './section-canvas.mjs';
 import { samplePolar } from './polar.mjs';
-import { clamp, distance, fmt, sectionLines, triangle, planeView } from './spatial-math.mjs';
+import { clamp, distance, fmt, triangle, planeView } from './spatial-math.mjs';
 
 const light = { paper:'#f8fbfc', grid:'#dae6ea', ink:'#203e4b', axis:'#8ca7b2', blue:'#2d6ba5', jade:'#0a786b', amber:'#b75012', sky:'#5571ad' };
 const night = { paper:'#101e30', grid:'#20374d', ink:'#deedfd', axis:'#6d91ac', blue:'#8ab9ff', jade:'#66ddc6', amber:'#ffac71', sky:'#acbaff' };
@@ -33,79 +33,9 @@ export function pen(canvas,w,h,ratio,dark) {
   return {ctx,colors,path,dot,label};
 }
 
-export function drawSurface(canvas,source,mesh,frame) {
+export function drawSurface(canvas,source,model,frame) {
   const {w,h,ratio,dark}=frame;
-  const {colors:c,path,label,dot}=pen(canvas,w,h,ratio,dark);
-  const {yaw,pitch,zoom,slice,radius,showSlice}=source;
-  const a=yaw*tau/360,b=pitch*tau/360,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
-  const span=Math.abs(ca)+Math.abs(sa);
-  const top=mesh.implicit?1:.8, floor=-top;
-  const scale=zoom*Math.min((w-60)/(2*span),(h-54)/(2*(span*Math.abs(sb)+top*cb)));
-  const project=([x,y,z])=>{
-    const u=ca*x-sa*y, v=sa*x+ca*y;
-    return [w*.5+scale*u,h*.50+scale*(sb*v-cb*z),cb*v+sb*z];
-  };
-
-  const edge=(p,q,col=c.grid,size=1,dash=[])=>path([project(p),project(q)],col,size,null,dash);
-  const box=z=>[[-1,-1,z],[1,-1,z],[1,1,z],[-1,1,z]].map(project);
-  path(box(floor),c.axis,.8,dark?'#142c41':'#e9f2f6');
-  for(let i=-4;i<=4;i++){
-    edge([i/4,-1,floor],[i/4,1,floor],i?c.grid:c.axis);
-    edge([-1,i/4,floor],[1,i/4,floor],i?c.grid:c.axis);
-  }
-  const zx=sa>0?-1:1, zy=ca>0?-1:1;
-  edge([zx,zy,floor],[zx,zy,top],c.axis,1.1,[4,3]);
-  edge([zx,zy,top],[-zx,zy,top],c.grid,.9,[4,3]);
-  edge([zx,zy,top],[zx,-zy,top],c.grid,.9,[4,3]);
-
-  // Sort in camera space. During a drag only the projection changes.
-  const screen=mesh.vertices.map(project);
-  const layers=mesh.faces.map(face=>{
-    const quad=face.ids.map(i=>screen[i]);
-    return { face, quad, depth:quad.reduce((s,p)=>s+p[2],0)/4 };
-  }).sort((p,q)=>p.depth-q.depth);
-  for(const {face,quad} of layers){
-    const {level,light:lit,i,j}=face;
-    const hue=211-45*level;
-    const lum=(dark?35:46)+level*13+lit*12;
-    const fill='hsl('+hue+' 51% '+lum+'%)';
-    path(quad,fill,.82,fill);
-    if(mesh.implicit)continue;
-    const ink=dark?'#a2efef6b':'#124c7b55';
-    if(i%3===0)path([quad[0],quad[3]],ink,.75);
-    if(j%3===0)path([quad[0],quad[1]],ink,.75);
-  }
-  let cut=[];
-  if(showSlice){
-    const u=slice/radius;
-    const plane=[[u,-1,floor],[u,1,floor],[u,1,top],[u,-1,top]].map(project);
-    path(plane,c.amber,1.1,'#ff9b3124',[5,4]);
-    cut=mesh.implicit?implicitSection(mesh,slice):sectionLines(mesh,slice);
-    // Draw all halos first so adjacent contour segments meet seamlessly.
-    const strokes=cut.map(line=>line.map(project));
-    for(const pts of strokes)path(pts,c.paper,4.4);
-    for(const pts of strokes){
-      path(pts,c.amber,2.35);
-      if(!mesh.implicit){dot(pts[0],3.2,c.paper,c.amber);dot(pts.at(-1),3.2,c.paper,c.amber);}
-    }
-  }
-  // A small orientation triad remains legible at any magnification.
-  const base=[34,h-35];
-  for(const [v,t,ink] of [[[1,0,0],'x',c.blue],[[0,1,0],'y',c.jade],[[0,0,1],'z',c.ink]]){
-    const [x,y]=project(v),dx=(x-w/2)/scale,dy=(y-h/2)/scale;
-    path([base,[base[0]+dx*20,base[1]+dy*20]],ink,1.6);
-    label(t,[base[0]+dx*29,base[1]+dy*29],ink,11);
-  }
-  const caption=source.expression.replace(/^(?:z|f\s*\(\s*x\s*,\s*y\s*\))\s*=\s*/i,'');
-  label(mesh.implicit?source.expression+(source.expression.includes('=')?'':' = 0'):'z = '+caption,[15,19],c.ink,13,'left',w*.64);
-  if(showSlice)label('x = '+fmt(slice),[w-15,19],c.amber,13,'right',w*.28);
-  if(zoom<=1.08){
-    const [x,y]=project([zx,zy,top]);
-    label('z',[clamp(x-9,14,w-14),Math.max(38,y+4)],c.ink,12);
-  }
-  canvas.dataset.faces=String(layers.length);
-  canvas.dataset.sections=String(cut.length);
-  return cut.length;
+  return renderSection(canvas,source,model,frame,pen(canvas,w,h,ratio,dark));
 }
 
 export function drawTriangle(canvas,source,selected,frame) {

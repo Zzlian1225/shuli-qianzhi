@@ -63,6 +63,8 @@ $$
 | [![拖动平面观察马鞍面的截线](docs/images/surface.png)](docs/guide.md#截开一个马鞍面) | [![等比例坐标系中的中线、高和外接圆](docs/images/geometry.png)](docs/guide.md#让三角形的三个中心相遇) |
 | 输入 `z = x^2 - y^2`，把截面从 x = 0 移到 x = 1。橙色抛物线的顶点升高了多少？ | 拖动顶点 C，观察重心、垂心和外心。试着让它们重合，再看三条边的长度有什么关系。 |
 
+试试[斜面与抛物面](https://shuliqianzhi.cn/workspace.html?create=1&tool=surface&lesson=bowl)和[球柱公共体](https://shuliqianzhi.cn/workspace.html?create=1&tool=surface&lesson=pair)。拖动截面，对比立体、截面与交线的[三向正投影](docs/guide.md#截面与三向投影)。
+
 还可以[用极坐标画玫瑰线](https://shuliqianzhi.cn/workspace.html?create=1&tool=polar)。插入后，**Ctrl + 右键**或双击图形即可继续编辑。触屏上选中图形，点「编辑图形」。[操作与备份指南](docs/guide.md#用两个圆构造菱形)
 
 ## 系统架构

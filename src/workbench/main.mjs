@@ -916,7 +916,8 @@ async function start() {
         if (blocked) return;
         void openPanel('math');
         const tool=query.get('tool');
-        if(tool==='implicit')spatialEditor.openImplicit();
+        if(tool==='surface') spatialEditor.openSurface(query.get('lesson'));
+        else if(tool==='implicit')spatialEditor.openImplicit();
         else spatialEditor.select(tool==='geometry'?'construction':tool==='triangle'?'geometry':tool);
       });
     }

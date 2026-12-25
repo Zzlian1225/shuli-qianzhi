@@ -95,7 +95,9 @@
   --brand-gradient: linear-gradient(135deg, var(--shuli-accent), var(--shuli-accent));
 }
 
-:root[data-theme="dark"] {
+/* The learning atlas and its controls always sit on the night sky. */
+:root[data-theme="dark"],
+#learningCosmos {
   color-scheme: dark;
   --shuli-canvas: #070b16;
   --shuli-surface: rgba(17, 25, 43, 0.94);

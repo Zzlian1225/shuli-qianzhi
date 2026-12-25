@@ -12,6 +12,8 @@ async function openMap(page, width, height, theme, reducedMotion = "reduce") {
   }, theme);
   await page.goto("/index.html?qa-cosmos=1#map");
   await expect(page.locator("#learningCosmos")).toHaveClass(/is-ready/, { timeout: 12000 });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await expect(page.locator("#learningCosmos")).toHaveAttribute("data-appearance", "dark");
   const planets = page.locator(".orbit-caption[data-kind=galaxy]:visible");
   await expect(planets).toHaveCount(8);
   const clear = await planets.evaluateAll(buttons => buttons.every(button => {
@@ -21,6 +23,36 @@ async function openMap(page, width, height, theme, reducedMotion = "reduce") {
   }));
   expect(clear).toBe(true);
 }
+
+test("day mode keeps the night sky, controls and open course when toggling the site theme", async ({ page }) => {
+  await openMap(page, 1280, 800, "light");
+  const sky = page.locator("#learningCosmos");
+  const archive = page.locator("#learningUniverseArchiveTitle");
+  await page.locator('[data-orbit-id="automatic-control"]').click();
+  await expect(archive).toHaveText("自动控制原理");
+  const colors = () => sky.evaluate(root => {
+    const style = selector => getComputedStyle(root.querySelector(selector));
+    return {
+      sky: getComputedStyle(root).backgroundImage,
+      mode: getComputedStyle(root).colorScheme,
+      label: style(".orbit-caption[data-kind=chapter]").color,
+      search: style(".cosmos-search-input").color,
+      archive: style("#learningUniverseArchive").backgroundColor,
+      practice: style(".archive-practice button").backgroundColor,
+      resources: style(".learning-universe-archive-quick-actions .ghost").backgroundColor,
+    };
+  });
+  const original = await colors();
+  expect(original.mode).toBe("dark");
+  expect(original.sky).toContain("rgb(2, 8, 21)");
+  for (const theme of ["dark", "light"]) {
+    await page.locator(".theme-toggle[data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(sky).toHaveAttribute("data-appearance", "dark");
+    await expect(archive).toBeVisible();
+    await expect.poll(colors).toEqual(original);
+  }
+});
 
 test("course catalogue, chapter focus and search share the same galaxy", async ({ page }) => {
   await openMap(page, 1280, 800, "dark");

@@ -190,6 +190,23 @@
 
 .learning-universe-resource-bay { min-height: 9rem; }
 
+/* Shared library controls sit inside the atlas here, even in a light site. */
+#learningCosmos .learning-universe-archive .button.ghost {
+  color: var(--archive-ink);
+  background: var(--shuli-surface-strong);
+  border-color: var(--archive-line);
+}
+#learningCosmos .material-resource-bay-heading > .button { flex: none; white-space: nowrap; }
+#learningCosmos .material-resource-bay .material-harbor-sections button:is(:hover,:focus-visible,.is-active) {
+  color: var(--archive-ink);
+  border-color: var(--archive-mint);
+  background: var(--archive-tint);
+}
+#learningCosmos .material-resource-bay .material-harbor-card {
+  background: rgb(6 27 53 / .55);
+}
+#learningCosmos .material-resource-bay .post-meta { color: var(--archive-mint); }
+
 .learning-universe-archive-status {
   position: relative;
   margin: 0;
@@ -201,7 +218,6 @@
 
 .learning-universe-archive-status[data-state="success"] { color: var(--archive-mint); }
 .learning-universe-archive-status[data-state="error"] { color: #ffb5a5; }
-#learningCosmos[data-appearance="light"] .learning-universe-archive-status[data-state="error"] { color: #af3925; }
 
 @keyframes learning-universe-archive-in {
   from { opacity: 0; transform: translate3d(1.25rem, 0, 0) scale(0.97); }

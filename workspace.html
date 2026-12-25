@@ -141,16 +141,31 @@
             </section>
 
             <section data-spatial="surface">
-              <label class="workbench-field">曲面表达式或三元方程
+              <label class="section-lessons"><span>教学示例</span>
+                <select id="sectionLesson" aria-label="载入教学示例">
+                  <option value="">选择截面或立体</option>
+                  <option value="bowl">斜面与抛物面围成的体</option>
+                  <option value="saddle">斜切马鞍面</option>
+                  <option value="tube">斜切圆柱面</option>
+                  <option value="ellipsoid">斜切椭球面</option>
+                  <option value="ball">球的截面积与三向投影</option>
+                  <option value="pair">球面与偏心圆柱面</option>
+                  <option value="crossed">两个正交圆柱的公共体</option>
+                </select>
+              </label>
+              <label class="workbench-field">主曲面
                 <input id="surfaceExpr" data-key="expression" spellcheck="false" autocomplete="off" maxlength="240" aria-label="曲面表达式">
               </label>
               <div class="spatial-presets" role="group" aria-label="曲面示例">
                 <button type="button" data-example="x^2 - y^2">马鞍面</button>
                 <button type="button" data-example="x^2 + y^2">抛物面</button>
-                <button type="button" data-example="sin(x) * cos(y)">波纹面</button>
+                <button type="button" data-example="x^2+y^2=1.44">圆柱面</button>
                 <button type="button" data-example="x^2+y^2+z^2=2.25">球面</button>
-                <button type="button" data-example="x^2+y^2=z^2">双锥面</button>
+                <button type="button" data-example="x^2/3+y^2/2+z^2=1">椭球面</button>
                 <button type="button" data-example="(x^2+y^2+z^2+1)^2=5(x^2+y^2)">圆环面</button>
+                <button type="button" data-example="sin(x) * cos(y)">波纹面</button>
+                <button type="button" data-example="x^2+y^2=z^2">双锥面</button>
+                <button type="button" data-example="x^2+y^2-z^2=1">双曲面</button>
               </div>
             </section>
             <section data-spatial="geometry" hidden>
@@ -172,11 +187,13 @@
             </div>
             <div class="spatial-caption"><span id="plotGesture"></span><span id="scaleLabel"></span></div>
             <div class="slice-control" id="sliceControl">
-              <label for="surfaceSlice">截面 x</label>
+              <label id="sliceHeading" for="surfaceSlice">截面 x</label>
               <input id="surfaceSlice" type="range" step="any" data-key="slice" aria-label="移动截面">
               <input id="sliceValue" type="number" step="any" data-key="slice" aria-label="截面横坐标">
             </div>
+            <div id="sectionLegend" hidden></div>
             <div class="spatial-reading" id="spatialStats"></div>
+            <p id="regionNote" hidden></p>
             <p id="spatialWarning" class="workbench-note" role="status" hidden></p>
             <p id="spatialError" class="workbench-error" role="alert" hidden></p>
           </section>
@@ -212,8 +229,63 @@
             </section>
 
             <section data-spatial="surface">
-              <label class="spatial-check"><input type="checkbox" data-key="showSlice">显示截面与交线</label>
-              <details open>
+              <div class="section-heading">
+                <label class="spatial-check"><input type="checkbox" data-key="showSlice">截面与交线</label>
+                <button id="switchSurfaces" type="button" hidden>交换曲面</button>
+              </div>
+              <div id="sectionModes" role="group" aria-label="选择截面">
+                <button type="button" data-cut="x" title="平行 yOz 平面">x = k</button>
+                <button type="button" data-cut="y" title="平行 xOz 平面">y = k</button>
+                <button type="button" data-cut="z" title="平行 xOy 平面">z = k</button>
+                <button type="button" data-cut="oblique">自定义斜面</button>
+                <button type="button" data-cut="pair">两曲面相交</button>
+              </div>
+              <label id="pairCutRow" class="section-lessons" hidden>公共体截面
+                <select id="pairCut" data-key="pairCut">
+                  <option value="none">仅看两面交线</option>
+                  <option value="x">x = k · 平行 yOz</option>
+                  <option value="y">y = k · 平行 xOz</option>
+                  <option value="z">z = k · 平行 xOy</option>
+                  <option value="oblique">自定义斜面</option>
+                </select>
+              </label>
+              <div id="planeParameters" hidden>
+                <div class="plane-normal">
+                  <label>a<input aria-label="平面系数 a" id="planeA" data-key="planeA" type="number" step="any"></label>
+                  <label>b<input aria-label="平面系数 b" id="planeB" data-key="planeB" type="number" step="any"></label>
+                  <label>c<input aria-label="平面系数 c" id="planeC" data-key="planeC" type="number" step="any"></label>
+                </div>
+              </div>
+              <label class="workbench-field" id="secondSurface" hidden>第二曲面
+                <input id="secondExpr" data-key="secondExpression" spellcheck="false" autocomplete="off" maxlength="240" aria-label="第二曲面表达式">
+              </label>
+              <div class="section-options">
+                <label class="spatial-check" id="sectionFill"><input type="checkbox" data-key="showFill">填充截面</label>
+                <label class="spatial-check" id="trimSurface"><input type="checkbox" data-key="trim"><span>只看保留部分</span></label>
+              </div>
+              <div class="section-heading">
+                <strong>正投影</strong>
+                <select id="projectionMode" data-key="projectionMode" aria-label="投影对象">
+                  <option value="solid">立体区域</option>
+                  <option value="section">截面区域</option>
+                  <option value="curve">相交曲线</option>
+                </select>
+              </div>
+              <div class="projection-choices" role="group" aria-label="投影坐标面">
+                <button type="button" data-view="xy" title="沿 z 轴投影">xOy</button>
+                <button type="button" data-view="xz" title="沿 y 轴投影">xOz</button>
+                <button type="button" data-view="yz" title="沿 x 轴投影">yOz</button>
+                <button type="button" id="allProjections">全选</button>
+              </div>
+              <div id="solidOptions">
+                <label class="section-side" id="primaryRegion">主曲面<select data-key="primarySide" aria-label="主曲面保留区域">
+                  <option value="-1">左式 ≤ 右式</option><option value="1">左式 ≥ 右式</option>
+                </select></label>
+                <label class="section-side" id="otherRegion"><span>第二曲面</span><select data-key="secondarySide" aria-label="第二边界保留区域">
+                  <option value="-1">左式 ≤ 右式</option><option value="1">左式 ≥ 右式</option>
+                </select></label>
+              </div>
+              <details>
                 <summary>范围与视角</summary>
                 <label class="workbench-field"><span id="rangeTitle">x、y 范围 ±r</span><input id="surfaceRadius" type="number" step="any" data-key="radius"></label>
                 <div class="workbench-bounds">

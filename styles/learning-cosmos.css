@@ -25,55 +25,6 @@
     linear-gradient(155deg, #020815 0%, #06162d 48%, #07101e 100%);
 }
 
-.learning-cosmos[data-appearance="light"] {
-  color: #123c43;
-  background:
-    radial-gradient(ellipse at 73% 20%, rgba(189, 139, 67, .14), transparent 27%),
-    radial-gradient(ellipse at 30% 66%, rgba(42, 105, 94, .2), transparent 34%),
-    linear-gradient(155deg, rgba(190, 216, 208, .76), rgba(151, 190, 181, .72)),
-    url("../assets/ambient-day-qingshan-v1.webp") center / cover no-repeat,
-    #b8d2cc;
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-vignette {
-  background:
-    radial-gradient(circle at center, transparent 42%, rgba(35, 78, 77, .18) 100%),
-    linear-gradient(180deg, rgba(249, 252, 249, .08), transparent 30%, rgba(41, 83, 78, .14));
-  mix-blend-mode: normal;
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-toolbar .button,
-.learning-cosmos[data-appearance="light"] .learning-cosmos-actions {
-  border-color: rgba(37, 93, 99, .34);
-  color: #163f46;
-  background: rgba(239, 247, 244, .88);
-  box-shadow: 0 14px 34px rgba(38, 73, 72, .16), inset 0 1px rgba(255, 255, 255, .86);
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-toolbar .button:hover {
-  border-color: rgba(39, 111, 103, .64);
-  color: #0e3439;
-  background: rgba(249, 252, 250, .96);
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-hint,
-.learning-cosmos[data-appearance="light"] .learning-cosmos-actions-label {
-  color: rgba(20, 62, 68, .74);
-  text-shadow: 0 1px rgba(255, 255, 255, .72);
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip {
-  border-color: rgba(40, 99, 101, .34);
-  color: #153e45;
-  background: linear-gradient(145deg, rgba(247, 251, 248, .96), rgba(220, 235, 230, .93));
-  box-shadow: 0 20px 46px rgba(40, 72, 72, .2), inset 0 1px rgba(255, 255, 255, .9);
-}
-
-.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip > span,
-.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip-stats b { color: #286d63; }
-.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip small,
-.learning-cosmos[data-appearance="light"] .learning-cosmos-tooltip-stats small { color: rgba(35, 73, 78, .7); }
-
 .learning-cosmos canvas {
   position: absolute;
   inset: 0;
@@ -494,15 +445,6 @@ body[data-active-route="map"] .site-footer { display: none; }
   --orbit-edge: clamp(12px, 2vw, 24px);
   --orbit-top: clamp(12px, 2vw, 20px);
 }
-#learningCosmos[data-appearance="light"] {
-  --orbit-card: rgb(248 253 250 / .96);
-  --orbit-ink: #103f40;
-  --orbit-muted: #365e5b;
-  --orbit-highlight: #105f59;
-  --orbit-tint: rgb(26 107 97 / .10);
-  --orbit-line: rgb(35 95 87 / .24);
-  --orbit-shadow: 0 1px 4px #f1faf4, 0 0 11px #ffffff;
-}
 #learningCosmos .learning-cosmos-toolbar {
   top: var(--orbit-top);
   left: var(--orbit-edge);
@@ -611,9 +553,6 @@ body[data-active-route="map"] .site-footer { display: none; }
 #learningCosmos .orbit-caption small:empty { display:none; }
 #learningCosmos:not(.is-mobile-starfield) .orbit-caption {
   background: radial-gradient(ellipse, rgb(3 14 28 / .88) 0%, rgb(3 14 28 / .7) 40%, transparent 74%);
-}
-#learningCosmos:where([data-appearance="light"]):not(.is-mobile-starfield) .orbit-caption {
-  background: radial-gradient(ellipse, rgb(220 239 232 / .85) 0%, rgb(220 239 232 / .50) 43%, transparent 75%);
 }
 #learningCosmos .orbit-caption[data-kind=chapter] { font-size: 14px; max-width: 145px; }
 #learningCosmos .orbit-caption:is(:hover,:focus-visible,.is-highlighted) {

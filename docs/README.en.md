@@ -41,6 +41,8 @@ The interface and example lessons are in Chinese. You can try the graph editor w
 
 [Construct a figure](https://shuliqianzhi.cn/workspace.html?create=1&tool=geometry) from shared points, lines, circles and polygons. Try a [polar rose](https://shuliqianzhi.cn/workspace.html?create=1&tool=polar) or [slice a sphere](https://shuliqianzhi.cn/workspace.html?create=1&tool=implicit). Double-click a plot or hold Ctrl and right-click it to reopen its editor. On a touch screen select the figure and tap **编辑图形**.
 
+Compare the [solid bounded by a plane and a paraboloid](https://shuliqianzhi.cn/workspace.html?create=1&tool=surface&lesson=bowl) with the [intersection of a sphere and an offset cylinder](https://shuliqianzhi.cn/workspace.html?create=1&tool=surface&lesson=pair). Move the cutting plane or change its normal. The three orthographic views can show the solid, the section or the intersection curves. Areas are numerical estimates within the sampling bounds.
+
 Drag to rotate a surface. Pinch or use Ctrl and the mouse wheel to zoom. Export the full `.excalidraw` file to edit the figure on another device.
 
 ## System design

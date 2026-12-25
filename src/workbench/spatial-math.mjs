@@ -1,3 +1,4 @@
+import { sectionAxis, sectionDefaults, sectionSettings } from './section-settings.mjs';
 import { polarDefault, polarSource } from './polar.mjs';
 import { isImplicit, implicitFormula } from './implicit.mjs';
 import { compileSurfaceExpression } from '../magic-notebook/tools/function-sampler.mjs';
@@ -8,7 +9,7 @@ export const round = x => Number(x.toPrecision(7));
 export const fmt = x => String(Number(x.toPrecision(5)));
 export const defaults = {
   polar:polarDefault,
-  surface: { expression: 'x^2 - y^2', radius: 2, yaw: -38, pitch: 29, zoom: 1, slice: 0, showSlice: true },
+  surface: { ...sectionDefaults, expression: 'x^2 - y^2', radius: 2, yaw: -38, pitch: 29, zoom: 1, slice: 0, showSlice: true },
   geometry: { points: [[-3, -1.6], [3, -1.6], [-1, 2.4]], center: [0, -0.6], radius: 3.6,
     medians: true, heights: false, circle: true },
 };
@@ -45,9 +46,15 @@ export function spatialSource(kind, draft) {
     if (typeof draft.expression !== 'string') throw new SyntaxError('请填写曲面表达式。');
     if (isImplicit(draft.expression)) implicitFormula(draft.expression);
     else surfaceFormula(draft.expression);
-    return { schemaVersion: 1, kind, expression: draft.expression.trim(), radius,
+    const fields = sectionSettings(draft);
+    const limit = ['x','y'].includes(sectionAxis(fields)) ? radius : 1e105;
+    if (draft.showSlice && fields.sliceMode==='pair') {
+      if (isImplicit(fields.secondExpression)) implicitFormula(fields.secondExpression);
+      else surfaceFormula(fields.secondExpression);
+    }
+    return { schemaVersion: 1, kind, ...fields, expression: draft.expression.trim(), radius,
       yaw: number(draft.yaw, -360, 360, '水平角'), pitch: number(draft.pitch, -89, 89, '仰角'),
-      zoom: number(draft.zoom, 0.4, 4, '缩放'), slice: number(draft.slice, -radius, radius, '截面位置'),
+      zoom: number(draft.zoom, 0.4, 4, '缩放'), slice: number(draft.slice, -limit, limit, '截面位置'),
       showSlice: draft.showSlice === true };
   }
   if (kind !== 'geometry' || !Array.isArray(draft.points) || draft.points.length !== 3) throw new TypeError('三角形需要三个顶点。');
@@ -89,7 +96,7 @@ export function sampleSurface(expression, r, steps = 48) {
       light: (.8+dx*.4+dy*.3)/Math.hypot(dx,dy,1) });
   }
   if (!faces.length) throw new RangeError('当前范围没有可绘制的曲面，请调整公式或范围。');
-  return { vertices: vertices.map(([u,v,z])=>[u,v,height(z)]), faces, holes, lo, hi, span, height, sample, r };
+  return { worldVertices:vertices.map(([u,v,z])=>[u*r,v*r,z]), vertices: vertices.map(([u,v,z])=>[u,v,height(z)]), faces, holes, lo, hi, span, height, sample, r };
 }
 
 export function sectionLines(mesh, x) {

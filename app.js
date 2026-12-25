@@ -4111,10 +4111,7 @@ function setupStudyToolbox() {
   if (canvas && window.ShuliHomeScene) {
     homeSceneView = window.ShuliHomeScene.createHomeScene({ canvas, root: document.documentElement });
     homeSceneView.setActive(state.route === "home");
-    homeSceneObserver = new MutationObserver(() => {
-      homeSceneView?.refresh?.();
-      learningCosmosView?.setAppearance?.(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-    });
+    homeSceneObserver = new MutationObserver(() => homeSceneView?.refresh?.());
     homeSceneObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
   }
 
@@ -5117,7 +5114,8 @@ function setupLearningCosmos() {
       onSelectChapter: (payload) => openUniverseArchive(payload, { tab: "overview" }),
       onClearSelection: ({ reason }) => closeUniverseArchive(reason),
       reducedMotion,
-      appearance: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+      // Both sky renderers use one lighting model, independent of the site theme.
+      appearance: "dark",
     };
     const viewFactory = preferMobileStarfield
       ? window.ShuliMobileStarfield?.createView
