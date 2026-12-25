@@ -163,7 +163,7 @@
     return [...candidates].sort((left, right) => timestamp(right.lastActivityAt) - timestamp(left.lastActivityAt) || String(left.subject.id).localeCompare(String(right.subject.id)))[0];
   }
 
-  function createUniverseArchiveController({ root, loadSubject, mountResourceBay, onClose } = {}) {
+  function createUniverseArchiveController({ root, loadSubject, mountResourceBay, onPractice, onClose } = {}) {
     if (!root || typeof root.querySelector !== "function") throw new TypeError("A learning universe archive root is required.");
     const doc = root.ownerDocument || (typeof document !== "undefined" ? document : null);
     const tabs = [...root.querySelectorAll("[data-archive-tab]")];
@@ -196,6 +196,7 @@
     function setStatus(message, kind = "neutral") {
       if (!elements.status) return;
       elements.status.textContent = message;
+      elements.status.hidden = !message;
       elements.status.dataset.state = kind;
     }
 
@@ -228,12 +229,29 @@
       if (!elements.overview) return;
       clear(elements.overview);
       const counts = archiveCounts(archive);
-      const lead = textElement("p", "learning-universe-archive-lead", archive.subject.chapter
-        ? `正在查看「${archive.subject.chapter.title || archive.subject.chapter.name || "所选章节"}」的学习资料。`
-        : "笔记、资料与魔法笔记已按这颗星球的学科线索汇聚在一起。");
-      const activity = textElement("p", "learning-universe-archive-activity", archive.lastActivityAt
-        ? `最近更新 ${new Date(archive.lastActivityAt).toLocaleDateString("zh-CN")}`
-        : "这里还没有学习痕迹，可以从第一本魔法笔记开始。");
+      const { galaxy, chapter } = archive.subject;
+      const container = elements.overview;
+      if (galaxy.questionCount && onPractice) {
+        const practice = doc.createElement("div");
+        practice.className = "archive-practice";
+        const addPractice = (scope, label, count) => {
+          if (!count) return;
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.dataset.practiceChapter = scope?.id || "all";
+          button.append(textElement("span", "", label), textElement("small", "", count + " 题  ›"));
+          button.addEventListener("click", () => onPractice({ galaxy, chapter: scope }));
+          practice.append(button);
+        };
+        if (chapter) addPractice(chapter, chapter.label || chapter.title, chapter.questionCount);
+        addPractice(null, "整门课程练习", galaxy.questionCount);
+        if (!chapter) for (const item of galaxy.chapters) addPractice(item, item.label || item.title, item.questionCount);
+        container.append(practice);
+      }
+      if (archive.lastActivityAt) {
+        container.append(textElement("p", "learning-universe-archive-activity",
+          "最近更新 " + new Date(archive.lastActivityAt).toLocaleDateString("zh-CN")));
+      }
       const actions = doc.createElement("div");
       actions.className = "learning-universe-archive-quick-actions";
       const newJournal = doc.createElement("a");
@@ -246,16 +264,17 @@
       resources.dataset.archiveOpenTab = "resources";
       resources.textContent = `进入资料舱 · ${counts.resources}`;
       actions.append(newJournal, resources);
-      elements.overview.append(lead, activity, actions);
+      elements.overview.append(actions);
     }
 
     function render(archive) {
       const counts = archiveCounts(archive);
       if (elements.title) elements.title.textContent = archive.subject.title;
       if (elements.meta) elements.meta.textContent = archive.subject.chapter
-        ? `${archive.subject.course} · ${archive.subject.chapter.title || archive.subject.chapter.name || "章节"}`
-        : `${archive.subject.course} · SUBJECT HOLOGRAM`;
+        ? `${archive.subject.course} · ${archive.subject.chapter.label || archive.subject.chapter.title || archive.subject.chapter.name || "章节"}`
+        : [archive.subject.galaxy.chapters?.length + " 章", archive.subject.galaxy.questionCount ? archive.subject.galaxy.questionCount + " 题" : ""].filter(Boolean).join(" · ");
       if (elements.counts) {
+        elements.counts.hidden = !counts.total;
         clear(elements.counts);
         [["笔记", counts.notes], ["资料", counts.resources], ["魔法笔记", counts.journals]].forEach(([label, count]) => {
           const item = doc.createElement("span");
@@ -290,6 +309,11 @@
       root.hidden = false;
       root.classList.add("is-open");
       root.setAttribute("aria-busy", "true");
+      state.archive = null;
+      if (elements.overview) clear(elements.overview);
+      if (elements.counts) clear(elements.counts);
+      openTab("overview");
+      if (elements.meta) elements.meta.textContent = "";
       if (elements.title) elements.title.textContent = context.galaxy?.title || context.galaxy?.name || "学科资料";
       setStatus("正在汇聚这颗星球的学习轨迹……");
       try {
@@ -298,7 +322,7 @@
         state.archive = archive;
         render(archive);
         openTab(options.tab || context.tab || "overview");
-        setStatus(`已汇聚 ${archiveCounts(archive).total} 项内容`, "success");
+        setStatus("", "success");
         elements.close?.focus?.({ preventScroll: true });
         return archive;
       } catch (error) {

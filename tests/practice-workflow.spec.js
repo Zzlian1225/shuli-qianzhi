@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 async function seed(page, { count = 3, bookmarks = [] } = {}) {
   await page.route("**/shuli-runtime-config.js*", route => route.fulfill({ contentType: "application/javascript", body: "window.SHULI_SITE_CONFIG={useApi:false};" }));
-  await page.route(/\/(questions|real-analysis-questions|data-analysis-questions|postgraduate-math-questions|question-bank-verified)\.json(?:\?.*)?$/, route => route.fulfill({ json: { questions: new URL(route.request().url()).pathname === "/questions.json" ? Array.from({ length: count }, (_, i) => ({ id: `workflow-${i + 1}`, course: i % 2 ? "高等代数" : "数学分析", chapter: "第一章", difficulty: "基础", type: "single-choice", stem: `第${i + 1}题：数列极限测试`, choices: ["1", "2"], answer: 0, explanation: "观察收敛条件。", tags: [] })) : [] } }));
+  await page.route(/\/(questions|real-analysis-questions|data-analysis-questions|postgraduate-math-questions|control-questions|question-bank-verified)\.json(?:\?.*)?$/, route => route.fulfill({ json: { questions: new URL(route.request().url()).pathname === "/questions.json" ? Array.from({ length: count }, (_, i) => ({ id: `workflow-${i + 1}`, course: i % 2 ? "高等代数" : "数学分析", chapter: "第一章", difficulty: "基础", type: "single-choice", stem: `第${i + 1}题：数列极限测试`, choices: ["1", "2"], answer: 0, explanation: "观察收敛条件。", tags: [] })) : [] } }));
   await page.addInitScript(({ bookmarks }) => {
     localStorage.setItem("mathStudySession", JSON.stringify({ email: "practice-fixture@example.test", role: "user" }));
     localStorage.setItem("mathStudyProgress", JSON.stringify({ answered: {}, bookmarks }));

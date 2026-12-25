@@ -4,6 +4,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { createAstrolabe } from "./astrolabe.js";
 import {
   createChapterVisual,
   createCoursePlanetVisual,
@@ -160,7 +161,7 @@ function createFallbackView(source, reason) {
     renderFallbackList();
   }
 
-  function focusGalaxy(id) {
+  function focusGalaxy(id, chapterId) {
     const galaxy = galaxies.find((item) => item.id === id);
     if (!galaxy) return;
     selectedGalaxyId = id;
@@ -168,7 +169,8 @@ function createFallbackView(source, reason) {
     archiveActive = true;
     if (elements.back) elements.back.hidden = false;
     renderAccessible();
-    source.onFocusGalaxy?.({ galaxy });
+    if (chapterId) selectFallbackChapter(chapterId);
+    else source.onFocusGalaxy?.({ galaxy });
   }
 
   function clearSelection({ returnToOverview: shouldReturn = false, reason: clearReason = "api" } = {}) {
@@ -251,7 +253,7 @@ export function createView(options = {}) {
   if (!canvas) throw new Error("Learning Cosmos requires a canvas element");
   const root = options.root || canvas.closest(".learning-cosmos");
   const elements = options.elements || {};
-  const reducedMotion = typeof options.reducedMotion === "boolean"
+  let reducedMotion = typeof options.reducedMotion === "boolean"
     ? options.reducedMotion
     : !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const compact = globalThis.matchMedia?.("(max-width: 760px)").matches || false;
@@ -284,6 +286,9 @@ export function createView(options = {}) {
       preserveDrawingBuffer: isLocalQaEnvironment(),
     });
   } catch (error) {
+    if (visualMode === "learning" && globalThis.ShuliMobileStarfield?.createView) {
+      return globalThis.ShuliMobileStarfield.createView(options);
+    }
     return createFallbackView({ ...options, root, elements, reducedMotion }, error);
   }
 
@@ -354,6 +359,9 @@ export function createView(options = {}) {
   };
 
   let galaxies = Array.isArray(options.galaxies) ? options.galaxies : [];
+  const learning = visualMode === "learning";
+  const instrument = learning ? createAstrolabe() : null;
+  if (instrument) scene.add(instrument.root, instrument.chapterDial);
   let graph;
   let nodeVisuals = new Map();
   let hitTargets = [];
@@ -365,6 +373,7 @@ export function createView(options = {}) {
   let keyboardNodeId = null;
   let sceneState = "overview";
   let focusBlend = 0;
+  let panelBlend = 0;
   let cameraTween = null;
   let drag = null;
   let blankPointer = null;
@@ -379,6 +388,19 @@ export function createView(options = {}) {
   let pixelRatio = 1;
   let resizeObserver;
   let particleCount = depthStars.userData.particleCount + nebula.userData.particleCount;
+
+  const orbit = learning ? physics.mountOrbitUI({ root, canvas, elements, activate: activateNode }) : null;
+  const stopMotionWatch = physics.monitorMotion(reducedMotion, value => {
+    reducedMotion = value;
+    controls.enableDamping = !value;
+    if (value && cameraTween) cameraTween.duration = 1;
+    redraw();
+  });
+  const view = { width: 0, height: 0, reserve: 0 };
+  const labelPoint = new THREE.Vector3();
+  const focusDistance = 342;
+  const focusFov = 42;
+  let overviewBeforeFocus = null;
 
   function selectedGalaxy() {
     return galaxies.find((galaxy) => galaxy.id === selectedGalaxyId) || null;
@@ -454,6 +476,7 @@ export function createView(options = {}) {
 
   function bindVisualBaseOpacity(visual) {
     visual.userData.baseOpacities = visual.userData.materials.map((material) => material.opacity);
+    if (!visual.userData.label) return;
     visual.userData.labelBaseOpacity = visual.userData.label.material.opacity;
     visual.userData.labelBaseScale = visual.userData.label.scale.clone();
     visual.userData.labelBasePosition = visual.userData.label.position.clone();
@@ -478,25 +501,28 @@ export function createView(options = {}) {
     }
 
     galaxies = Array.isArray(nextGalaxies) ? nextGalaxies : [];
-    graph = physics.createPhysicsGraph(galaxies);
+    graph = physics.createPhysicsGraph(galaxies, learning ? { config: { homeStrength: 12, centerStrength: 0, repulsion: 1000 } } : {});
+    orbit?.rebuild(graph.nodes);
     graph.nodes.forEach((node, index) => {
       const visual = node.kind === "galaxy"
-        ? createGalaxyVisual(node, galaxies.findIndex((galaxy) => galaxy.id === node.galaxyId), { appearance, visualMode })
+        ? createGalaxyVisual(node, galaxies.findIndex((galaxy) => galaxy.id === node.galaxyId), { appearance, visualMode, htmlLabel: !!orbit })
         : visualMode === "materials"
           ? createCoursePlanetVisual(node, index, { appearance })
-          : createChapterVisual(node, index, { appearance });
+          : createChapterVisual(node, index, { appearance, htmlLabel: !!orbit });
       bindVisualBaseOpacity(visual);
       visual.position.set(node.position.x, node.position.y, node.position.z);
       nodeVisuals.set(node.id, visual);
       hitTargets.push(visual.userData.hitTarget);
       visualRoot.add(visual);
     });
+    alignOrbits();
     halos = createNodeHaloInstances(graph.nodes.length, { appearance });
     relationBundle = createDynamicRelationLines(Math.max(1, graph.edges.length), { appearance });
     visualRoot.add(halos, relationBundle);
 
     selectedGalaxyId = galaxies.some((galaxy) => galaxy.id === previousGalaxy) ? previousGalaxy : null;
     const selected = selectedGalaxy();
+    if (selectedGalaxyId !== previousGalaxy) orbit?.state(selected);
     selectedChapterId = selected?.chapters?.some((chapter) => chapter.id === previousChapter) ? previousChapter : null;
     if (!selectedGalaxyId) {
       sceneState = "overview";
@@ -508,6 +534,7 @@ export function createView(options = {}) {
     renderAccessibleChapters();
     renderAccessibleDetail();
     updateVisualTransforms(performance.now());
+    redraw();
   }
 
   function currentCameraState() {
@@ -531,6 +558,10 @@ export function createView(options = {}) {
   }
 
   function focusCameraState(node) {
+    if (learning) return physics.createCameraState({
+      position: { ...node.position, z: node.position.z + focusDistance },
+      target: { ...node.position }, fov: focusFov, near: .1, far: 2600,
+    });
     const direction = camera.position.clone().sub(controls.target);
     if (direction.lengthSq() < 1) direction.set(0, 0.12, 1);
     direction.normalize();
@@ -549,8 +580,11 @@ export function createView(options = {}) {
   }
 
   function beginCameraTween(to, duration, state, onComplete) {
+    redraw();
     cameraTween = {
       from: currentCameraState(),
+      fromBlend: focusBlend,
+      fromPanel: panelBlend,
       to: physics.createCameraState(to),
       startedAt: performance.now(),
       duration: reducedMotion ? 1 : duration,
@@ -564,7 +598,10 @@ export function createView(options = {}) {
     if (!cameraTween) return;
     const progress = Math.min(1, Math.max(0, (now - cameraTween.startedAt) / cameraTween.duration));
     applyCameraState(physics.cameraTransition(cameraTween.from, cameraTween.to, progress));
-    focusBlend = cameraTween.state === "returning" ? 1 - progress : progress;
+    const destination = cameraTween.state === "returning" ? 0 : 1;
+    const eased = THREE.MathUtils.smoothstep(progress, 0, 1);
+    focusBlend = THREE.MathUtils.lerp(cameraTween.fromBlend, destination, eased);
+    panelBlend = THREE.MathUtils.lerp(cameraTween.fromPanel, sceneState === "focusing" || archiveActive ? 1 : 0, eased);
     if (progress < 1) return;
     const complete = cameraTween.onComplete;
     cameraTween = null;
@@ -572,21 +609,30 @@ export function createView(options = {}) {
     complete?.();
   }
 
-  function focusGalaxy(id) {
+  function focusGalaxy(id, chapterId) {
     const node = graphNode(id);
     if (!node || node.kind !== "galaxy") return false;
+    if (!selectedGalaxyId) overviewBeforeFocus = currentCameraState();
+    if (archiveActive) {
+      archiveActive = false;
+      options.onClearSelection?.({ reason: "refocus", galaxy: selectedGalaxy() });
+    }
+    hideTooltip();
     selectedGalaxyId = node.galaxyId;
+    keyboardNodeId = null;
     selectedChapterId = null;
+    orbit?.state(selectedGalaxy());
     sceneState = "focusing";
     elements.back && (elements.back.hidden = false);
     elements.actions && (elements.actions.hidden = true);
     renderAccessibleGalaxyList();
     renderAccessibleChapters();
     renderAccessibleDetail();
-    beginCameraTween(focusCameraState(node), compact ? 920 : 1180, "focusing", () => {
+    beginCameraTween(focusCameraState(node), learning ? 740 : 920, "focusing", () => {
       sceneState = "chapters";
       focusBlend = 1;
       archiveActive = true;
+      if (chapterId && selectChapter(chapterId)) return;
       options.onFocusGalaxy?.({ galaxy: selectedGalaxy() });
     });
     return true;
@@ -596,6 +642,7 @@ export function createView(options = {}) {
     const galaxy = selectedGalaxy();
     selectedChapterId = null;
     archiveActive = false;
+    redraw();
     elements.actions && (elements.actions.hidden = true);
     renderAccessibleChapters();
     renderAccessibleDetail();
@@ -610,9 +657,12 @@ export function createView(options = {}) {
     archiveActive = false;
     options.onClearSelection?.({ reason, galaxy });
     sceneState = "returning";
+    hideTooltip();
+    orbit?.state(null);
+    keyboardNodeId = null;
     selectedChapterId = null;
     elements.actions && (elements.actions.hidden = true);
-    beginCameraTween(OVERVIEW_CAMERA, compact ? 780 : 980, "returning", () => {
+    beginCameraTween(overviewBeforeFocus || OVERVIEW_CAMERA, learning ? 470 : 780, "returning", () => {
       sceneState = "overview";
       focusBlend = 0;
       selectedGalaxyId = null;
@@ -625,6 +675,7 @@ export function createView(options = {}) {
   }
 
   function resetView() {
+    alignOrbits();
     if (selectedGalaxyId) {
       const node = graphNode(selectedGalaxyId);
       if (node) beginCameraTween(focusCameraState(node), 620, "focusing", () => {
@@ -642,8 +693,18 @@ export function createView(options = {}) {
   function selectChapter(id) {
     const node = chapterNode(id);
     if (!node) return false;
+    if (sceneState === "focusing") {
+      // Selecting a chapter from the keyboard list supersedes pending course navigation.
+      applyCameraState(cameraTween.to);
+      cameraTween = null;
+      controls.enabled = true;
+      focusBlend = 1;
+      sceneState = "chapters";
+    }
+    hideTooltip();
     selectedChapterId = node.chapterId;
     archiveActive = true;
+    redraw();
     elements.actions && (elements.actions.hidden = false);
     if (elements.actionLabel) elements.actionLabel.textContent = `${selectedGalaxy()?.name || "学习路线"} · ${node.label}`;
     renderAccessibleChapters();
@@ -661,7 +722,7 @@ export function createView(options = {}) {
     scene.fog.density = appearance === "light" ? 0.00028 : 0.00078;
     renderer.toneMappingExposure = appearance === "light" ? 1 : 1.02;
     renderer.setClearColor(appearance === "light" ? 0xcbdeda : 0x020817, 0);
-    bloomPass.strength = appearance === "light" ? 0.12 : compact ? 0.48 : 0.62;
+    bloomPass.strength = appearance === "light" ? 0.12 : learning ? .39 : compact ? 0.48 : 0.62;
     hemisphereLight.color.set(appearance === "light" ? 0xf5fbf8 : 0xa8d9ff);
     hemisphereLight.groundColor.set(appearance === "light" ? 0x557674 : 0x05091c);
     hemisphereLight.intensity = appearance === "light" ? 1.55 : 1.25;
@@ -679,16 +740,18 @@ export function createView(options = {}) {
       });
     });
     if (graph && changed) rebuildGraph(galaxies, true);
+    redraw();
   }
 
   function visibleFactor(node) {
     if (node.kind === "galaxy") {
       if (!selectedGalaxyId) return { opacity: 1, scale: 1, visible: true };
       if (node.galaxyId === selectedGalaxyId) return { opacity: 1, scale: 1 + focusBlend * 0.14, visible: true };
-      return { opacity: Math.max(0.08, 1 - focusBlend * 0.88), scale: 1 - focusBlend * 0.22, visible: true };
+      const opacity = learning ? 1 - THREE.MathUtils.smoothstep(focusBlend, .05, .78) : Math.max(0.08, 1 - focusBlend * 0.88);
+      return { opacity, scale: 1 - focusBlend * 0.22, visible: opacity > .01 };
     }
     if (!selectedGalaxyId || node.galaxyId !== selectedGalaxyId) return { opacity: 0, scale: 0.01, visible: false };
-    const expansion = THREE.MathUtils.smoothstep(focusBlend, 0.16, 0.96);
+    const expansion = THREE.MathUtils.smoothstep(focusBlend, .16 + (node.orbitDelay || 0), .98);
     const selected = node.chapterId === selectedChapterId;
     return {
       opacity: expansion,
@@ -697,37 +760,61 @@ export function createView(options = {}) {
     };
   }
 
-  function updateVisualTransforms(now) {
+  function updateVisualTransforms(now, dt = 0) {
     if (!graph) return;
     graph.nodes.forEach((node, index) => {
       const visual = nodeVisuals.get(node.id);
       if (!visual) return;
       const factor = visibleFactor(node);
       const baseScale = node.kind === "galaxy" ? node.radius / 18 : node.radius / 7;
-      const pulse = node.id === hoveredNodeId || node.chapterId === selectedChapterId
+      const highlighted = node.id === hoveredNodeId || node.id === keyboardNodeId || (node.kind === "chapter" && node.chapterId === selectedChapterId);
+      const pulse = highlighted && !reducedMotion
         ? 1 + Math.sin(now * 0.006) * 0.045
         : 1;
       visual.visible = factor.visible || factor.opacity > 0.01;
       visual.position.set(node.position.x, node.position.y, node.position.z);
-      const groupScale = baseScale * factor.scale * pulse;
+      if (orbit && node.kind === "chapter" && factor.visible && factor.opacity < 1) {
+        const home = graphNode(node.galaxyId).position;
+        const travel = 1 - factor.opacity;
+        const dx = (node.position.x - home.x) * factor.opacity;
+        const dy = (node.position.y - home.y) * factor.opacity;
+        const a = .68 * travel;
+        visual.position.set(home.x + dx*Math.cos(a) - dy*Math.sin(a),
+          home.y + dx*Math.sin(a) + dy*Math.cos(a), node.position.z + travel*8);
+      }
+      const groupScale = baseScale * factor.scale * pulse * (node.visualScale || 1);
       visual.scale.setScalar(groupScale);
       visual.userData.materials.forEach((material, materialIndex) => {
         material.opacity = visual.userData.baseOpacities[materialIndex] * factor.opacity;
       });
-      const labelCompensation = physics.labelScreenCompensation(camera.position.distanceTo(controls.target), groupScale);
-      visual.userData.label.scale.copy(visual.userData.labelBaseScale).multiplyScalar(labelCompensation);
-      visual.userData.label.position.copy(visual.userData.labelBasePosition).multiplyScalar(labelCompensation);
-      const focusedGalaxyLabel = node.kind === "galaxy" && node.galaxyId === selectedGalaxyId && sceneState !== "overview";
-      visual.userData.label.material.opacity = visual.userData.labelBaseOpacity * factor.opacity * (focusedGalaxyLabel ? 0.52 : 1);
-      visual.userData.hitTarget.visible = factor.opacity > 0.16;
-      if (visual.userData.core) {
-        visual.userData.core.rotation.x += reducedMotion ? 0 : 0.0014 + index * 0.00003;
-        visual.userData.core.rotation.y += reducedMotion ? 0 : 0.0021;
+      if (visual.userData.label) {
+        const labelCompensation = physics.labelScreenCompensation(camera.position.distanceTo(controls.target), groupScale);
+        visual.userData.label.scale.copy(visual.userData.labelBaseScale).multiplyScalar(labelCompensation);
+        visual.userData.label.position.copy(visual.userData.labelBasePosition).multiplyScalar(labelCompensation);
+        const focusedGalaxyLabel = node.kind === "galaxy" && node.galaxyId === selectedGalaxyId && sceneState !== "overview";
+        visual.userData.label.material.opacity = visual.userData.labelBaseOpacity * factor.opacity * (focusedGalaxyLabel ? 0.52 : 1);
       }
-      if (visual.userData.ring) visual.userData.ring.rotation.z += reducedMotion ? 0 : 0.0012;
-      if (visual.userData.orbit) visual.userData.orbit.rotation.z -= reducedMotion ? 0 : 0.0018;
+      visual.userData.hitTarget.visible = factor.opacity > 0.16;
+      if (orbit) {
+        labelPoint.copy(visual.position).project(camera);
+        const x = (.5 + labelPoint.x / 2) * view.width;
+        const y = (.5 - labelPoint.y / 2) * view.height;
+        const isGalaxy = node.kind === "galaxy";
+        const show = (isGalaxy ? focusBlend < .52 || (node.id === selectedGalaxyId && view.width - view.reserve > 540) : factor.opacity > .5)
+          && labelPoint.z < 1 && x >= 0 && x <= view.width && y >= 0 && y < view.height;
+        const distance = Math.max(1, camera.position.distanceTo(visual.position));
+        const pixelsPerUnit = view.height / (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov * .5)));
+        const offset = isGalaxy ? Math.min(view.height*.23, 17.8 * groupScale * pixelsPerUnit + 7) : 22;
+        orbit.place(node, x, y + offset, show, highlighted);
+      }
+      if (!reducedMotion && factor.visible) {
+        const { core, ring, orbit: track } = visual.userData;
+        if (core) core.rotation.y += dt * (.15 + (index % 4) * .018);
+        if (ring && !learning) ring.rotation.z += dt * .072;
+        if (track) track.rotation.z -= dt * (node.kind === "galaxy" ? .58 : .22);
+      }
 
-      const haloScale = factor.visible ? node.radius * (node.kind === "galaxy" ? 1.9 : 1.75) * factor.scale : 0.001;
+      const haloScale = factor.visible && (!learning || highlighted) ? node.radius * (node.kind === "galaxy" ? 1.19 : 1.55) * factor.scale * factor.opacity * (node.visualScale || 1) : 0.001;
       dummyMatrix.position.copy(visual.position);
       dummyMatrix.quaternion.copy(camera.quaternion);
       dummyMatrix.scale.setScalar(haloScale);
@@ -739,16 +826,19 @@ export function createView(options = {}) {
     });
     halos.instanceMatrix.needsUpdate = true;
     if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
-    halos.material.opacity = appearance === "light" ? 0.24 + focusBlend * 0.12 : 0.08 + focusBlend * 0.08;
+    halos.material.opacity = learning ? .22 : appearance === "light" ? .24 + focusBlend * .12 : .08 + focusBlend * .08;
 
     const semanticEdges = selectedGalaxyId
       ? graph.edges.filter((edge) => graphNode(edge.target)?.galaxyId === selectedGalaxyId)
       : [];
-    updateDynamicRelationLines(relationBundle, semanticEdges, graph.nodeById, elapsed, focusBlend);
+    updateDynamicRelationLines(relationBundle, semanticEdges, graph.nodeById, reducedMotion ? 0 : elapsed,
+      learning ? THREE.MathUtils.smoothstep(focusBlend,.7,1) : focusBlend);
   }
 
   function updateBackground() {
     const animationTime = reducedMotion ? 0 : elapsed;
+    instrument?.update(animationTime, focusBlend, pixelRatio, appearance === "light", nodeVisuals.get(selectedGalaxyId), camera);
+    if (instrument) nebula.material.uniforms.uOpacity.value = .28 + focusBlend * .12;
     updateParticleTime(depthStars, animationTime, pixelRatio);
     updateParticleTime(nebula, animationTime, pixelRatio);
     if (!reducedMotion) {
@@ -761,9 +851,58 @@ export function createView(options = {}) {
     backgroundRoot.position.y = controls.target.y * 0.025;
   }
 
+  // Use the default view's frustum to anchor each system in world space.
+  // The orbit is sized in screen pixels only on resize/reset, leaving normal
+  // orbit controls, depth and elastic dragging untouched during interaction.
+  function alignOrbits() {
+    if (!learning || !graph || !view.width || !view.height) return;
+    const { width, height, reserve } = view;
+    const overview = physics.orbitLayout(width, height, galaxies.length);
+    const focal = height * .5 / Math.tan(THREE.MathUtils.degToRad(OVERVIEW_CAMERA.fov * .5));
+    const angle = Math.atan2(OVERVIEW_CAMERA.position.y, OVERVIEW_CAMERA.position.z);
+    instrument.fit({ width, height, overview, unit: Math.hypot(540,34)/focal, angle });
+    const chapterUnit = 2 * Math.tan(THREE.MathUtils.degToRad(focusFov * .5)) * focusDistance / height;
+    const anchor = (node, position) => {
+      node.home = { ...position };
+      node.position = position;
+      node.velocity = { x: 0, y: 0, z: 0 };
+    };
+    galaxies.forEach((galaxy, i) => {
+      const node = graphNode(galaxy.id);
+      if (!node) return;
+      const point = overview.points[i];
+      const depth = ((galaxy.position?.depth ?? .5) - .5) * 118;
+      const unit = (Math.hypot(540, 34) - depth) / focal;
+      const rise = (height / 2 - point.y) * unit;
+      anchor(node, {
+        x: (point.x - width / 2) * unit,
+        y: rise * Math.cos(angle) + depth * Math.sin(angle),
+        z: depth * Math.cos(angle) - rise * Math.sin(angle),
+      });
+      const apparentRadius = THREE.MathUtils.clamp(Math.min(width*.031, height*.046), 18, 43);
+      node.visualScale = unit * apparentRadius / 14.5 * 18 / node.radius;
+      const light = nodeVisuals.get(node.id)?.userData.core?.material.uniforms?.uSun?.value;
+      light?.set((width / 2 - point.x) / width * 4.5, (point.y - overview.center.y) / height * 3.1, .45).normalize();
+      const links = graph.edges.filter(edge => edge.source === galaxy.id);
+      const layout = physics.orbitLayout(width - reserve, height, links.length, true);
+      links.forEach((edge, order) => {
+        const chapter = graphNode(edge.target);
+        const pt = layout.points[order];
+        const dx = (pt.x - layout.center.x) * chapterUnit;
+        const dy = (layout.center.y - pt.y) * chapterUnit;
+        const dz = Math.sin(order * 1.6) * 7;
+        anchor(chapter, { x: node.position.x + dx, y: node.position.y + dy, z: node.position.z + dz });
+        chapter.orbitDelay = order / links.length * .24;
+        chapter.visualScale = Math.min(1.45, Math.max(.5, chapterUnit * 1.7));
+        edge.restLength = Math.hypot(dx, dy, dz);
+      });
+    });
+  }
+
   function resize() {
     if (destroyed) return;
     setHeaderHeightVariable();
+    redraw();
     const rect = root?.getBoundingClientRect?.() || canvas.getBoundingClientRect();
     const headerHeight = document.querySelector(".topbar")?.getBoundingClientRect().height || 0;
     const width = Math.max(1, Math.round(rect.width || globalThis.innerWidth || 1));
@@ -774,6 +913,18 @@ export function createView(options = {}) {
     composer.setPixelRatio?.(pixelRatio);
     composer.setSize(width, height);
     camera.aspect = width / height;
+    if (learning && (width !== view.width || height !== view.height)) {
+      view.width = width;
+      view.height = height;
+      view.reserve = width > 900 ? Math.min(width * .5, 440 + Math.min(32, width * .025)) : 0;
+      camera.clearViewOffset();
+      alignOrbits();
+      if (selectedGalaxyId && sceneState !== "returning") {
+        const node = graphNode(selectedGalaxyId);
+        if (node && cameraTween) cameraTween.to = focusCameraState(node);
+        else if (node) applyCameraState(focusCameraState(node));
+      }
+    }
     camera.updateProjectionMatrix();
   }
 
@@ -793,12 +944,14 @@ export function createView(options = {}) {
   }
 
   function hideTooltip() {
+    if (hoveredNodeId) redraw();
     hoveredNodeId = null;
     if (elements.tooltip) elements.tooltip.hidden = true;
   }
 
   function showTooltip(node, event) {
-    if (!node || !elements.tooltip) return hideTooltip();
+    if (!node || !elements.tooltip || cameraTween || event.pointerType === "touch") return hideTooltip();
+    if (hoveredNodeId !== node.id) redraw();
     hoveredNodeId = node.id;
     const kind = elements.tooltip.querySelector("[data-cosmos-tooltip-kind]");
     const title = elements.tooltip.querySelector("[data-cosmos-tooltip-title]");
@@ -822,8 +975,10 @@ export function createView(options = {}) {
     setStat("[data-cosmos-tooltip-journals]", record.journalCount || 0);
     setStat("[data-cosmos-tooltip-mastery]", `${Math.round(Number(record.masteryPercent) || 0)}%`);
     elements.tooltip.hidden = false;
-    const x = Math.min(globalThis.innerWidth - Math.min(320, globalThis.innerWidth - 20), event.clientX + 18);
-    const y = Math.min(globalThis.innerHeight - 100, event.clientY + 18);
+    const w = elements.tooltip.offsetWidth + 18;
+    const h = elements.tooltip.offsetHeight + 18;
+    const x = event.clientX + w > innerWidth ? event.clientX - w : event.clientX + 14;
+    const y = event.clientY + h > innerHeight ? event.clientY - h : event.clientY + 14;
     elements.tooltip.style.left = `${Math.max(10, x)}px`;
     elements.tooltip.style.top = `${Math.max(10, y)}px`;
   }
@@ -835,6 +990,7 @@ export function createView(options = {}) {
   }
 
   function onPointerDown(event) {
+    if (cameraTween) return;
     if (event.button !== undefined && event.button !== 0) return;
     const node = intersectNode(event);
     if (!node) {
@@ -887,6 +1043,7 @@ export function createView(options = {}) {
     drag.lastAt = now;
     drag.moved = Math.max(drag.moved, Math.hypot(event.clientX - drag.startClient.x, event.clientY - drag.startClient.y));
     physics.dragNodeTo(graph, drag.nodeId, dragIntersection);
+    redraw();
   }
 
   function finishDrag(event, activate) {
@@ -914,6 +1071,7 @@ export function createView(options = {}) {
   }
   function onPointerCancel(event) { if (blankPointer?.pointerId === event.pointerId) blankPointer = null; finishDrag(event, false); }
   function onDoubleClick(event) {
+    if (cameraTween) return;
     const node = intersectNode(event);
     if (!node) return;
     event.preventDefault();
@@ -921,17 +1079,18 @@ export function createView(options = {}) {
   }
 
   function keyboardNodes() {
-    return graph.nodes.filter((node) => visibleFactor(node).opacity > 0.2);
+    return graph.nodes.filter((node) => visibleFactor(node).opacity > 0.2 && (!learning || !selectedGalaxyId || node.kind === "chapter"));
   }
 
   function onCanvasKeyDown(event) {
     const nodes = keyboardNodes();
     if (!nodes.length) return;
-    const index = Math.max(0, nodes.findIndex((node) => node.id === keyboardNodeId));
+    const index = nodes.findIndex((node) => node.id === keyboardNodeId);
     if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) {
       event.preventDefault();
       const direction = ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1;
-      keyboardNodeId = nodes[(index + direction + nodes.length) % nodes.length].id;
+      keyboardNodeId = nodes[((index < 0 && direction < 0 ? 0 : index) + direction + nodes.length) % nodes.length].id;
+      redraw();
       const node = graphNode(keyboardNodeId);
       elements.detail && (elements.detail.textContent = `${node.kind === "galaxy" ? "学科" : "章节"}：${node.label}`);
     }
@@ -1000,37 +1159,56 @@ export function createView(options = {}) {
     };
   }
 
-  function publishQaSnapshot() {
-    return snapshot();
+  function redraw() {
+    if (running && !destroyed && !frameId) frameId = requestAnimationFrame(frame);
   }
 
   function frame(now) {
+    frameId = 0;
     if (!running || destroyed) return;
-    frameId = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 1 / 30);
     elapsed += dt;
     physics.stepPhysics(graph, dt, { reducedMotion });
     updateCameraTransition(now);
-    updateVisualTransforms(now);
-    updateBackground();
     controls.update(dt);
+    if (learning && view.width && view.height) {
+      if (!cameraTween) {
+        const target = archiveActive ? 1 : 0;
+        panelBlend = reducedMotion || Math.abs(panelBlend - target) < .002
+          ? target : THREE.MathUtils.damp(panelBlend, target, 14, dt);
+      }
+      const offset = view.reserve * panelBlend * .5;
+      const lift = view.width <= 900 ? view.height * .196 * panelBlend : 0;
+      const zoom = view.width <= 900 ? 1 - .49 * panelBlend : 1;
+      if (camera.zoom !== zoom || (camera.view?.offsetX || 0) !== offset || (camera.view?.offsetY || 0) !== lift) {
+        camera.zoom = zoom;
+        camera.setViewOffset(view.width, view.height, offset, lift, view.width, view.height);
+      }
+      camera.updateMatrixWorld(true);
+    }
+    updateVisualTransforms(now, dt);
+    updateBackground();
     camera.layers.set(0);
     if (appearance === "light") renderer.render(scene, camera);
     else composer.render(dt);
-    renderer.autoClear = false;
-    renderer.clearDepth();
-    camera.layers.set(1);
-    renderer.render(scene, camera);
-    camera.layers.set(0);
-    renderer.autoClear = true;
-    if (isLocalQaEnvironment()) publishQaSnapshot();
+    if (!orbit) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      camera.layers.set(1);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      renderer.autoClear = true;
+    }
+    if (!reducedMotion || cameraTween) redraw();
   }
 
   function pause() {
     wantsToRun = false;
+    orbit?.close();
+    hideTooltip();
     if (!running) return;
     running = false;
-    cancelAnimationFrame(frameId);
+    cancelAnimationFrame(frameId); frameId = 0;
     clock.stop();
   }
 
@@ -1047,7 +1225,7 @@ export function createView(options = {}) {
     if (document.hidden) {
       if (running) {
         running = false;
-        cancelAnimationFrame(frameId);
+        cancelAnimationFrame(frameId); frameId = 0;
         clock.stop();
       }
     } else if (wantsToRun) {
@@ -1063,6 +1241,7 @@ export function createView(options = {}) {
     callbacks[button.dataset.cosmosAction]?.(payload);
   }
 
+  controls.addEventListener("change", redraw);
   canvas.addEventListener("pointerdown", onPointerDown, true);
   canvas.addEventListener("pointermove", onPointerMove, true);
   canvas.addEventListener("pointerup", onPointerUp, true);
@@ -1080,8 +1259,8 @@ export function createView(options = {}) {
     resizeObserver.observe(root);
   }
 
-  rebuildGraph(galaxies, false);
   setAppearance(appearance);
+  rebuildGraph(galaxies, false);
   resize();
   root?.classList.add("is-ready");
   root?.classList.remove("is-fallback");
@@ -1096,7 +1275,32 @@ export function createView(options = {}) {
 
   return {
     refresh(next = {}) {
-      rebuildGraph(Array.isArray(next) ? next : next.galaxies || galaxies, true);
+      const routes = Array.isArray(next) ? next : next.galaxies || galaxies;
+      // Progress and library updates should not snap the camera or rebuild
+      // every GPU texture while the learner is interacting with a course.
+      if (orbit && routes.length === galaxies.length && routes.every((g, index) => {
+        const prev = galaxies[index];
+        return prev.id === g.id && prev.chapters?.length === g.chapters?.length &&
+          (g.chapters || []).every((c, i) => c.id === prev.chapters[i].id);
+      })) {
+        galaxies = routes;
+        const byId = new Map(routes.map(galaxy => [galaxy.id, galaxy]));
+        graph.nodes.forEach(node => {
+          const route = byId.get(node.galaxyId);
+          const data = node.kind === "galaxy" ? route : route.chapters.find(chapter => chapter.id === node.chapterId);
+          if (data) {
+            node.data = data;
+            node.label = data.label || data.name || data.title || node.label;
+          }
+        });
+        orbit.rebuild(graph.nodes);
+        renderAccessibleGalaxyList();
+        renderAccessibleChapters();
+        renderAccessibleDetail();
+        redraw();
+      } else {
+        rebuildGraph(routes, true);
+      }
     },
     update(next) { this.refresh(next); },
     reset: resetView,
@@ -1116,6 +1320,8 @@ export function createView(options = {}) {
       archiveActive = false;
       destroyed = true;
       pause();
+      orbit?.destroy();
+      stopMotionWatch();
       uninstallQaHook();
       resizeObserver?.disconnect();
       canvas.removeEventListener("pointerdown", onPointerDown, true);
@@ -1130,6 +1336,7 @@ export function createView(options = {}) {
       elements.actionButtons?.forEach((button) => button.removeEventListener("click", onActionClick));
       document.removeEventListener("visibilitychange", onVisibilityChange);
       globalThis.removeEventListener("resize", resize);
+      controls.removeEventListener("change", redraw);
       controls.dispose();
       composer.dispose?.();
       disposeObject3D(scene);

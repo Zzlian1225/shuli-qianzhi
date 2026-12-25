@@ -692,6 +692,28 @@ function createApp(options = {}) {
         return;
       }
 
+      // Private teaching figures live outside the static web root. No paths or
+      // account tokens are embedded in the question list or image URLs.
+      const figure = url.pathname.match(/^\/api\/question-figures\/((?:cf-[a-f0-9]{16}\.png|qb-[a-f0-9]{16}\.jpg))$/);
+      if (method === "GET" && figure) {
+        if (!requireUser(req, res, sessionSecret)) return;
+        const file = path.join(contentDir, "materials", "question-bank", "figures", figure[1]);
+        try {
+          const bytes = await require("node:fs/promises").readFile(file);
+          res.writeHead(200, {
+            "Content-Type": file.endsWith(".png") ? "image/png" : "image/jpeg",
+            "Content-Length": bytes.length,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          });
+          res.end(bytes);
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          sendError(res, 404, "题图不存在。");
+        }
+        return;
+      }
+
       if (method === "GET" && url.pathname === "/api/questions") {
         const user = requireUser(req, res, sessionSecret);
         if (!user) return;

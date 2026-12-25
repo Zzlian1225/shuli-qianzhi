@@ -307,6 +307,33 @@ html {
   justify-self: end;
 }
 
+/* Keep the six destinations inside their rail even with a signed-in name. */
+@media (min-width: 821px) and (max-width: 1180px) {
+  .obs-topbar.topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(10px, 1.6vw, 19px);
+    padding-inline: 2vw;
+  }
+  .obs-topbar.topbar .nav-links {
+    gap: 6px;
+    justify-content: space-between;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .obs-topbar.topbar .nav-links a {
+    min-width: max-content;
+    letter-spacing: 0;
+    font-size: clamp(.86rem, 1.45vw, 1rem);
+  }
+  .obs-topbar.topbar .topbar-action {
+    max-width: 13vw;
+    overflow: hidden;
+    white-space: nowrap;
+    justify-content: start;
+  }
+}
+
 @media (max-width: 820px) {
   .obs-topbar.topbar {
     grid-template-columns: minmax(0, 1fr) auto;

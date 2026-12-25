@@ -218,7 +218,10 @@
       if (!searchableRecord(question)) continue;
       const id = normalizeText(question.id, "");
       const stem = searchText(question.stem || question.title);
-      insert({ kind: "question", id, questionId: id, key: `question:${id}`, title: stem.slice(0, 180), ...locationFor(question) }, [stem.slice(0, 12000), ...(Array.isArray(question.tags) ? question.tags : [])]);
+      const title = question.paperLabel
+        ? [searchText(question.paperLabel), searchText(question.chapter)].filter(Boolean).join(" · ")
+        : stem.slice(0, 180);
+      insert({ kind: "question", id, questionId: id, key: `question:${id}`, title, ...locationFor(question) }, [stem.slice(0, 12000), ...(Array.isArray(question.tags) ? question.tags : [])]);
     }
     return index;
   }
@@ -237,6 +240,158 @@
   }
 
   let searchInstanceId = 0;
+
+  // Keep a band clear for search and controls. Narrow screens need two columns
+  // rather than an ellipse whose top and bottom neighbours share a label.
+  function orbitLayout(width, height, total, focused = false) {
+    const narrow = width <= 520 || (height > width * 1.1 && !focused);
+    const top = Math.min(height * .34, width <= 760 ? 108 : 76);
+    const bottom = Math.min(height * .34, width <= 520 ? 155 : width <= 760 ? 100 : focused ? 92 : 55);
+    const usable = Math.max(1, height - top - bottom);
+    const center = { x: width / 2, y: top + usable * .5 - 12 };
+    const points = [];
+    for (let i = 0; i < total; i++) {
+      if (total === 1 && !focused) { points.push({ ...center }); continue; }
+      if (narrow && total >= 4) {
+        const rows = Math.ceil(total / 2);
+        points.push({
+          x: width * (i % 2 ? .74 : .26),
+          y: top + usable * ((Math.floor(i / 2) + .5) / rows) - 12,
+        });
+      } else {
+        const angle = i * Math.PI * 2 / total - Math.PI / 2 + (total === 8 ? Math.PI / 8 : total === 6 ? Math.PI / 6 : focused && total === 4 ? Math.PI / 4 : 0);
+        const inner = focused ? Math.min(.345 * width, 375) : Math.min(width * .36, 550);
+        points.push({ x: center.x + Math.cos(angle) * inner, y: center.y + Math.sin(angle) * usable * .363 });
+      }
+    }
+    return { center, points };
+  }
+
+  function monitorMotion(initial, onChange) {
+    const media = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const read = () => !!media?.matches || document.documentElement.dataset.motion === "reduced";
+    const sync = () => onChange(read());
+    document.addEventListener("shuli:motionchange", sync);
+    media?.addEventListener("change", sync);
+    onChange(!!initial || read());
+    return () => {
+      document.removeEventListener("shuli:motionchange", sync);
+      media?.removeEventListener("change", sync);
+    };
+  }
+
+  // The map and its small-screen renderer share one keyboard-accessible
+  // catalogue. Text is anchored in CSS pixels, independent of camera depth.
+  function mountOrbitUI({ root, canvas, elements, activate }) {
+    const toolbar = root.querySelector(".learning-cosmos-toolbar");
+    const catalogue = root.querySelector(".learning-cosmos-accessible-controls");
+    if (!toolbar || !catalogue) return null;
+    const abort = new AbortController();
+    const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: abort.signal });
+    const hint = toolbar.querySelector(".learning-cosmos-hint");
+    if (hint) hint.textContent = "点击星球或名称进入课程";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "button ghost small orbit-picker";
+    toggle.textContent = "星系目录";
+    catalogue.id = "learningOrbitIndex";
+    toggle.setAttribute("aria-controls", catalogue.id);
+    toolbar.prepend(toggle);
+    const layer = document.createElement("div");
+    layer.className = "orbit-labels";
+    root.append(layer);
+    const labels = new Map();
+    function show(open, focus = false) {
+      catalogue.hidden = !open;
+      catalogue.classList.toggle("sr-only", !open);
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open && focus) {
+        const target = elements.chapterList?.querySelector("button[aria-current]") || elements.chapterList?.querySelector("button") || elements.galaxyList?.querySelector("button");
+        target?.focus({ preventScroll: true });
+        catalogue.scrollTop = 0;
+      }
+    }
+    show(false);
+    listen(toggle, "click", () => show(catalogue.hidden, true));
+    listen(catalogue, "keydown", event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      show(false);
+      toggle.focus({ preventScroll: true });
+    });
+    listen(catalogue, "click", event => {
+      if (event.target.closest("button")) show(false);
+    });
+    const outside = event => {
+      if (!catalogue.hidden && !catalogue.contains(event.target) && !toggle.contains(event.target)) show(false);
+    };
+    listen(document, "pointerdown", outside);
+    listen(document, "focusin", outside);
+    function rebuild(nodes) {
+      const retained = new Set();
+      nodes.forEach(node => {
+        const galaxy = node.kind === "galaxy";
+        const data = node.data || {};
+        retained.add(node.id);
+        let entry = labels.get(node.id);
+        if (!entry) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "orbit-caption";
+          button.dataset.kind = node.kind;
+          button.dataset.orbitId = node.id;
+          button.hidden = true;
+          const name = document.createElement("strong");
+          const secondary = document.createElement("small");
+          entry = { button, name, secondary, node };
+          button.append(name, secondary);
+          button.addEventListener("click", () => activate(entry.node));
+          layer.append(button);
+          labels.set(node.id, entry);
+        }
+        entry.node = node;
+        const title = galaxy ? data.course || node.label : node.label;
+        if (entry.name.textContent !== title) entry.name.textContent = title;
+        const totals = [];
+        if (galaxy) totals.push((data.chapters?.length || 0) + " 章");
+        if (data.questionCount) totals.push(data.questionCount + " 题");
+        else if (data.materialCount) totals.push(data.materialCount + " 份资料");
+        const info = totals.join(" · ");
+        if (entry.secondary.textContent !== info) entry.secondary.textContent = info;
+      });
+      labels.forEach((entry, id) => {
+        if (retained.has(id)) return;
+        entry.button.remove();
+        labels.delete(id);
+      });
+    }
+    function place(node, x, y, visible, highlighted = false) {
+      const button = labels.get(node.id)?.button;
+      if (!button) return;
+      if (button.hidden === visible) button.hidden = !visible;
+      if (!visible) return;
+      const transform = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0) translateX(-50%)";
+      if (button.style.transform !== transform) button.style.transform = transform;
+      button.classList.toggle("is-highlighted", highlighted);
+    }
+    function state(galaxy) {
+      if (hint) hint.textContent = galaxy ? (galaxy.course || galaxy.name) + " · 选择章节" : "点击星球或名称进入课程";
+      root.classList.toggle("orbit-focused", !!galaxy);
+      show(false);
+    }
+    return {
+      rebuild, place, state, close: () => show(false),
+      destroy() {
+        abort.abort();
+        show(false);
+        root.classList.remove("orbit-focused");
+        catalogue.hidden = false;
+        layer.remove();
+        toggle.remove();
+      },
+    };
+  }
 
   function mountSearch(options = {}) {
     const host = options.root;
@@ -1190,6 +1345,9 @@
     buildSearchIndex,
     searchCatalog,
     mountSearch,
+    mountOrbitUI,
+    monitorMotion,
+    orbitLayout,
     createCosmosState,
     focusGalaxy,
     returnToGalaxyLayer,

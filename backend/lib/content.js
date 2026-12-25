@@ -7,6 +7,7 @@ const QUESTION_FILES = [
   "data-analysis-questions.json",
   "postgraduate-math-questions.json",
   "question-bank-verified.json",
+  "control-questions.json",
   "question-bank-review.json",
 ];
 
@@ -17,7 +18,17 @@ function loadQuestionFile(file) {
 }
 
 function loadBaseQuestions(contentDir) {
-  return QUESTION_FILES.flatMap((file) => loadQuestionFile(path.join(contentDir, file))).filter(Boolean);
+  const records = QUESTION_FILES.flatMap(file => loadQuestionFile(path.join(contentDir, file))).filter(Boolean);
+  const lookup = path.join(contentDir, "materials", "question-bank", "legacy-figures.json");
+  if (!fs.existsSync(lookup)) return records;
+  const figures = JSON.parse(fs.readFileSync(lookup, "utf8"));
+  for (const row of records) {
+    if (!Array.isArray(row.images)) continue;
+    row.images = row.images.map(image => Object.hasOwn(figures, image.src)
+      ? { asset: figures[image.src], alt: image.alt }
+      : image);
+  }
+  return records;
 }
 
 function mergeQuestions(baseQuestions, customQuestions) {

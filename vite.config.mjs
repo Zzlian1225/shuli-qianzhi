@@ -32,6 +32,7 @@ const runtimeFiles = [
   "data-analysis-questions.json",
   "postgraduate-math-questions.json",
   "question-bank-verified.json",
+  "control-questions.json",
   "real-analysis-materials.json",
   "data-analysis-materials.json",
   "university-physics-materials.json",

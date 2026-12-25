@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "sample-tank",
+      "course": "自动控制原理",
+      "subject": "自动控制原理",
+      "chapter": "系统建模",
+      "difficulty": "基础",
+      "type": "subjective",
+      "paperLabel": "原创示例",
+      "source": "数理千知 · 原创示例",
+      "stem": "水箱液位的微小变化量 $h(t)$ 满足 $2\\dot h(t)+3h(t)=q(t)$。初始液位偏差为零，求流量偏差到液位偏差的传递函数。",
+      "choices": [],
+      "answer": null,
+      "answerMode": "reference",
+      "explanation": "对方程作拉普拉斯变换，代入 $h(0)=0$，得到 $(2s+3)H(s)=Q(s)$。因此\n$$G(s)=\\frac{H(s)}{Q(s)}=\\frac{1}{2s+3}.$$\n稳态增益为 $1/3$，时间常数为 $2/3$。",
+      "tags": [
+        "水箱建模",
+        "传递函数"
+      ],
+      "images": [],
+      "answerImages": []
+    },
+    {
+      "id": "sample-energy",
+      "course": "现代控制工程",
+      "subject": "现代控制工程",
+      "chapter": "李雅普诺夫稳定性",
+      "difficulty": "基础",
+      "type": "subjective",
+      "paperLabel": "原创示例",
+      "source": "数理千知 · 原创示例",
+      "stem": "考虑系统 $\\dot x=-2x+y$，$\\dot y=-x-y$。用 $V=x^2+y^2$ 判断原点的稳定性。",
+      "choices": [],
+      "answer": null,
+      "answerMode": "reference",
+      "explanation": "$V$ 正定且径向无界。沿轨迹求导，交叉项抵消，得到\n$$\\dot V=2x(-2x+y)+2y(-x-y)=-4x^2-2y^2\\leq -2V.$$\n因此 $V(t)\\leq e^{-2t}V(0)$，原点全局指数稳定。",
+      "tags": [
+        "能量衰减",
+        "李雅普诺夫函数"
+      ],
+      "images": [],
+      "answerImages": []
+    }
+  ]
+}

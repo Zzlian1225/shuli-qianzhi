@@ -1,0 +1,49 @@
+/* Course and chapter actions inside the star chart. */
+.archive-practice { display: grid; gap: 2px; margin-bottom: 12px; }
+.archive-practice button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: transparent; border: 1px solid transparent; padding: 8px 10px;
+  color: inherit; font: inherit; text-align: left; border-radius: 8px;
+  font-size: .87rem; cursor: pointer; transition: background .16s;
+}
+.archive-practice button:first-child { background: var(--shuli-accent); color: var(--shuli-on-accent); font-weight: 600; }
+.archive-practice button:first-child:hover { filter: brightness(1.07); }
+.archive-practice button:not(:first-child):hover { background: color-mix(in srgb,currentColor 8%, transparent); }
+.archive-practice button:focus-visible { outline: 2px solid var(--shuli-focus); outline-offset: -2px; }
+.archive-practice small { font-variant-numeric: tabular-nums; font-size: .78rem; white-space: nowrap; }
+.learning-universe-archive-status:empty { display:none; }
+#questionPanel .paper-part {
+  max-width: 100%; min-width: 0; font-weight: 450; line-height: 1.9;
+  overflow-wrap: anywhere; letter-spacing: normal; font-size: 1rem;
+}
+#questionPanel .paper-part mjx-container[display="true"] {
+  max-width: 100%; overflow-x: auto; margin-block: .6rem; padding-block: .4rem;
+}
+#questionPanel .paper-part .question-figure { margin: 12px auto; }
+#questionPanel .question-figure {
+  min-width: 0; max-width: 100%; background: none; border: none; padding: 0;
+  gap: 6px; color: var(--shuli-text-muted);
+}
+#questionPanel .question-figure figcaption { color: inherit; font-size: .82rem; text-align: center; }
+#questionPanel .question-zoom {
+  display: grid; place-items: center; width: fit-content; min-width: 0; max-width: 100%;
+  cursor: zoom-in; color: inherit; background: transparent;
+  box-shadow: none; padding: 0; border: 1px solid var(--shuli-border); border-radius: 8px;
+}
+#questionPanel .question-zoom:disabled { cursor: progress; }
+#questionPanel .question-zoom img { max-height: min(42vh, 375px); max-width: min(100%, 690px); background: white; }
+dialog.question-lightbox {
+  padding: 0; border: none; margin: auto; border-radius: 12px; overflow: auto;
+  background: var(--shuli-surface-strong); max-width: 94vw; max-height: 92dvh; overscroll-behavior: contain;
+}
+dialog.question-lightbox[open] { display: grid; justify-items: end; }
+dialog.question-lightbox::backdrop { background: rgb(3 12 24 / .65); }
+dialog.question-lightbox button { position: sticky; top: 6px; right: 6px; margin: 6px; }
+dialog.question-lightbox img { display: block; cursor: zoom-in; max-width: 93vw; max-height: calc(92dvh - 62px); background: white; }
+dialog.question-lightbox img.actual-size { max-width: none; max-height: none; cursor: zoom-out; }
+body:has(.question-lightbox[open]) { overflow: hidden; }
+@media (max-width: 760px) {
+  .archive-practice button { min-height: 44px; }
+  #questionPanel .paper-part { font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) { .archive-practice button { transition:none; } }

@@ -8,12 +8,17 @@ function fingerprint(questionId, recipient, exportedAt) {
     .slice(0, 28);
 }
 
+function choiceLetter(question, index) {
+  const letter = question.choiceLabels?.[index];
+  return /^[A-Z]$/.test(letter) ? letter : String.fromCharCode(65 + index);
+}
+
 function answerText(question) {
   if (question.type === "subjective") return question.answerText || "见解析";
   if (Array.isArray(question.answer)) {
-    return question.answer.map((item) => String.fromCharCode(65 + item)).join("、");
+    return question.answer.map((item) => choiceLetter(question, item)).join("、");
   }
-  return String.fromCharCode(65 + question.answer);
+  return choiceLetter(question, question.answer);
 }
 
 function groupQuestions(questions, recipient, exportedAt) {
@@ -29,7 +34,7 @@ function groupQuestions(questions, recipient, exportedAt) {
       difficulty: question.difficulty,
       stem: question.stem,
       choices: (question.choices || []).map((choice, index) => ({
-        key: String.fromCharCode(65 + index),
+        key: choiceLetter(question, index),
         text: choice,
       })),
       answer: answerText(question),

@@ -480,3 +480,180 @@ body[data-active-route="map"] .site-footer { display: none; }
   .cosmos-search-status { font-size: .68rem; }
   .learning-cosmos .cosmos-search-result { min-height: 3.7rem; }
 }
+
+/* Learning atlas. All overlay coordinates use the same canvas viewport and
+   account for the separate bottom sheet on touch screens. */
+#learningCosmos {
+  --orbit-card: rgb(10 23 40 / .94);
+  --orbit-ink: #edfafb;
+  --orbit-muted: #afc9d4;
+  --orbit-highlight: #8fe6d1;
+  --orbit-tint: rgb(116 206 195 / .13);
+  --orbit-line: rgb(174 213 222 / .24);
+  --orbit-shadow: 0 1px 6px #040f22, 0 1px 14px #051123;
+  --orbit-edge: clamp(12px, 2vw, 24px);
+  --orbit-top: clamp(12px, 2vw, 20px);
+}
+#learningCosmos[data-appearance="light"] {
+  --orbit-card: rgb(248 253 250 / .96);
+  --orbit-ink: #103f40;
+  --orbit-muted: #365e5b;
+  --orbit-highlight: #105f59;
+  --orbit-tint: rgb(26 107 97 / .10);
+  --orbit-line: rgb(35 95 87 / .24);
+  --orbit-shadow: 0 1px 4px #f1faf4, 0 0 11px #ffffff;
+}
+#learningCosmos .learning-cosmos-toolbar {
+  top: var(--orbit-top);
+  left: var(--orbit-edge);
+  gap: 8px;
+}
+#learningCosmos .learning-cosmos-toolbar .button,
+#learningCosmos .cosmos-search-shell,
+#learningCosmos .cosmos-search-panel,
+#learningCosmos .learning-cosmos-accessible-controls:not([hidden]) {
+  border: 1px solid var(--orbit-line);
+  border-radius: 11px;
+  color: var(--orbit-ink);
+  background: var(--orbit-card);
+  box-shadow: 0 5px 16px rgb(4 18 36 / .09), inset 0 1px rgb(253 255 252 / .08);
+}
+#learningCosmos .learning-cosmos-toolbar .button {
+  min-height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 560;
+}
+#learningCosmos .learning-cosmos-toolbar .orbit-picker::before {
+  content: "";
+  display: inline-block;
+  width: 15px; height: 15px;
+  background:
+    radial-gradient(circle, var(--orbit-highlight) 1.7px, transparent 2.3px) left center / 4px 6px,
+    linear-gradient(var(--orbit-highlight), var(--orbit-highlight)) right center / 9px 1.5px no-repeat,
+    linear-gradient(var(--orbit-highlight), var(--orbit-highlight)) right 1px / 9px 1.5px no-repeat,
+    linear-gradient(var(--orbit-highlight), var(--orbit-highlight)) right bottom 1px / 9px 1.5px no-repeat;
+  background-repeat: repeat-y, no-repeat, no-repeat, no-repeat;
+}
+#learningCosmos .learning-cosmos-toolbar .button:is(:hover,[aria-expanded="true"]) {
+  color: var(--orbit-highlight);
+  border-color: var(--orbit-highlight);
+}
+#learningCosmos .learning-cosmos-hint {
+  color: var(--orbit-muted);
+  text-shadow: var(--orbit-shadow);
+}
+#learningCosmos .cosmos-search { z-index: 14; }
+#learningCosmos .cosmos-search-shell:focus-within { border-color: var(--orbit-highlight); }
+#learningCosmos :is(.cosmos-search-input,.cosmos-search-result strong) { color: var(--orbit-ink); }
+#learningCosmos :is(.cosmos-search-label,.cosmos-search-clear,.cosmos-search-status,.cosmos-search-kind,.cosmos-search-result small),
+#learningCosmos .cosmos-search-input::placeholder { color: var(--orbit-muted); }
+#learningCosmos .cosmos-search-result-kind { border-color: var(--orbit-line); color: var(--orbit-highlight); }
+#learningCosmos :is(.cosmos-search-kind[aria-pressed="true"], .cosmos-search-result:hover, .cosmos-search-result[aria-selected="true"]) {
+  color: var(--orbit-highlight); background: var(--orbit-tint);
+}
+#learningCosmos .learning-cosmos-accessible-controls:not([hidden]) {
+  position: absolute;
+  top: calc(var(--orbit-top) + 50px);
+  left: var(--orbit-edge);
+  width: min(298px, calc(100% - var(--orbit-edge) * 2)) !important;
+  padding: 10px !important;
+  max-height: calc(100% - 85px);
+  z-index: 16;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#learningCosmos .learning-cosmos-accessible-controls:focus-within { z-index: 16; }
+#learningCosmos .learning-cosmos-accessible-controls nav {
+  display: block;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+#learningCosmos.orbit-focused .learning-cosmos-accessible-controls { display: flex; flex-direction: column; gap: 8px; }
+#learningCosmos .learning-cosmos-accessible-controls nav:nth-child(2) { order: -1; }
+#learningCosmos .learning-cosmos-accessible-controls nav:has(ul:empty) { display: none; }
+#learningCosmos .learning-cosmos-accessible-controls h2 {
+  margin: 0; padding: 6px 10px;
+  font-size: 12px; font-weight: 500; color: var(--orbit-muted);
+}
+#learningCosmos .learning-cosmos-list { gap: 2px; }
+#learningCosmos .learning-cosmos-accessible-controls button {
+  display: block; text-align: left; min-height: 40px;
+  font: inherit; font-size: 14px; font-weight: 550;
+  background: transparent; color: var(--orbit-ink);
+  border: none; border-radius: 7px; box-shadow: none;
+  padding: 7px 10px; cursor: pointer;
+}
+#learningCosmos .learning-cosmos-accessible-controls button:is(:focus-visible,:hover,[aria-current="true"]) {
+  color: var(--orbit-highlight);
+  background: var(--orbit-tint);
+}
+#learningCosmos .learning-cosmos-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#learningCosmos .cosmos-search-input { background: transparent !important; }
+.orbit-labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+#learningCosmos .orbit-caption {
+  position: absolute; top: 0; left: 0;
+  display: grid; align-content: center; justify-items: center; gap: 3px;
+  width: max-content; max-width: 180px; min-height: 42px;
+  border: 0; border-radius: 8px; padding: 4px 10px;
+  font: 500 15px/1.35 var(--shuli-font-ui, system-ui, sans-serif);
+  box-shadow: none; background: transparent; color: var(--orbit-ink);
+  text-align: center; text-shadow: var(--orbit-shadow); cursor: pointer;
+  pointer-events: auto;
+}
+#learningCosmos .orbit-caption strong { font: inherit; font-weight: 650; text-wrap: balance; }
+#learningCosmos .orbit-caption small { font: inherit; font-size: 12px; color: var(--orbit-muted); }
+#learningCosmos .orbit-caption small:empty { display:none; }
+#learningCosmos:not(.is-mobile-starfield) .orbit-caption {
+  background: radial-gradient(ellipse, rgb(3 14 28 / .88) 0%, rgb(3 14 28 / .7) 40%, transparent 74%);
+}
+#learningCosmos:where([data-appearance="light"]):not(.is-mobile-starfield) .orbit-caption {
+  background: radial-gradient(ellipse, rgb(220 239 232 / .85) 0%, rgb(220 239 232 / .50) 43%, transparent 75%);
+}
+#learningCosmos .orbit-caption[data-kind=chapter] { font-size: 14px; max-width: 145px; }
+#learningCosmos .orbit-caption:is(:hover,:focus-visible,.is-highlighted) {
+  color: var(--orbit-highlight);
+  background: var(--orbit-card);
+  text-shadow: none;
+  box-shadow: inset 0 0 0 1px var(--orbit-line);
+}
+#learningCosmos :focus-visible { outline-color: var(--orbit-highlight); }
+#learningCosmos .orbit-caption[hidden],
+#learningCosmos .learning-cosmos-accessible-controls[hidden] { display:none !important; }
+@media (max-width: 1000px) {
+  #learningCosmos .learning-cosmos-hint { display:none; }
+}
+@media (max-width: 520px) {
+  body:has(#learningOrbitIndex:not([hidden]), #learningCosmos .cosmos-search-panel:not([hidden])) #studyPet {
+    visibility: hidden;
+  }
+}
+@media (max-width: 760px) {
+  #learningCosmos { --orbit-edge: 10px; --orbit-top: 10px; }
+  #learningCosmos .learning-cosmos-toolbar { right: var(--orbit-edge); justify-content: start; gap: 6px; }
+  #learningCosmos .learning-cosmos-toolbar .button { padding: 0 10px; }
+  #learningCosmos .cosmos-search { top: 58px; }
+  #learningCosmos .cosmos-search-input { font-size: 16px; }
+  #learningCosmos .learning-cosmos-toolbar #learningCosmosReset { margin-left: auto; }
+  #learningCosmos .orbit-caption { font-size: 14px; padding: 3px 4px; max-width: 46vw; line-height: 1.25; }
+  #learningCosmos .orbit-caption small { font-size: 11px; }
+  #learningCosmos .orbit-caption[data-kind=chapter] { font-size: 13px; max-width: min(42vw,132px); }
+}
+@media (max-height: 705px) and (max-width: 760px), (max-height: 640px) {
+  #learningCosmos .orbit-caption small { display:none; }
+  #learningCosmos .orbit-caption { min-height: 30px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion=reduced]) #learningCosmos {
+    & .orbit-caption { transition: background-color .16s ease, color .16s ease, opacity .22s ease; }
+    & .orbit-caption:not([hidden]), & .learning-cosmos-accessible-controls:not([hidden]), & .cosmos-search-panel:not([hidden]) {
+      animation: orbit-appear .24s ease-out both;
+    }
+  }
+}
+@keyframes orbit-appear { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }

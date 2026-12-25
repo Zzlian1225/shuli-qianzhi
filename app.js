@@ -8,7 +8,6 @@ const COMMUNITY_TOPICS_KEY = "mathStudyCommunityTopics";
 const SITE_CONFIG = window.SHULI_SITE_CONFIG || {};
 const USE_API = SITE_CONFIG.useApi === true;
 const API_BASE = String(SITE_CONFIG.apiBase || "").replace(/\/$/, "");
-const PRINT_BOOK_KEY = "shuliPrintBookHtml";
 const {
   DEFAULT_COMMUNITY_TOPICS,
   stableCommunityNickname,
@@ -851,6 +850,11 @@ function parseTags(tags) {
     .filter(Boolean);
 }
 
+function choiceLetter(question, index) {
+  const letter = question.choiceLabels?.[index];
+  return /^[A-Z]$/.test(letter) ? letter : String.fromCharCode(65 + index);
+}
+
 function parseAnswer(value, sourceType) {
   if (typeof value === "number" && sourceType === "json") return value;
 
@@ -885,6 +889,106 @@ function makeQuestionId(question, index) {
   return `import-${course}-${chapter}-${Date.now()}-${index}`;
 }
 
+// Only opaque, server-issued filenames can use the authenticated figure endpoint.
+const paperAsset = /^(?:cf-[a-f0-9]{16}\.png|qb-[a-f0-9]{16}\.jpg)$/;
+function questionFigures(images) {
+  if (!Array.isArray(images)) return [];
+  return images.filter(Boolean).map(image => ({
+    alt: String(image.alt || "题图"),
+    asset: paperAsset.test(image.asset) ? image.asset : "",
+    src: String(image.src || "").trim(),
+    status: plainText(image.status) || "remote",
+    line: Number.isInteger(image.line) ? image.line : null,
+  })).filter(image => image.asset || image.src);
+}
+
+function figureMarkup(image) {
+  const source = image.asset ? 'data-paper-image="' + image.asset + '"' : 'src="' + escapeAttribute(image.src) + '"';
+  const caption = image.alt && image.alt !== "题图" ? "<figcaption>" + renderMathHtml(image.alt) + "</figcaption>" : "";
+  return '<figure class="question-figure"><button class="question-zoom" type="button" aria-label="放大' +
+    escapeAttribute(image.alt) + '"><img ' + source + ' alt="' + escapeAttribute(image.alt) +
+    '" decoding="async" /></button>' + caption + "</figure>";
+}
+
+function renderPaperPart(text, images, renderFigure = figureMarkup) {
+  const lines = text.split("\n");
+  const renderLines = (from, to) => renderMathHtml(lines.slice(from, to).join("<br />")
+    .replace(/(?:<br \/>)?(\$\$[\s\S]*?\$\$)(?:<br \/>)?/g, (_, math) => "\n" + math.replaceAll("<br />", "\n") + "\n"));
+  const html = [];
+  let start = 0;
+  for (const image of images) {
+    const end = image.line === null ? lines.length : Math.max(start, Math.min(lines.length, image.line));
+    html.push(renderLines(start, end), renderFigure(image));
+    start = end;
+  }
+  html.push(renderLines(start));
+  return '<div class="paper-part">' + html.join("") + "</div>";
+}
+
+async function paperImageData(asset, signal) {
+  if (!paperAsset.test(asset)) throw new Error("题图编号无效");
+  const token = sessionToken();
+  const response = await fetch(USE_API ? API_BASE + "/api/question-figures/" + asset : "materials/question-bank/figures/" + asset, {
+    headers: USE_API ? {Authorization: "Bearer " + token} : {},
+    signal, cache: USE_API ? "no-store" : "default",
+  });
+  if (!response.ok || !/^image\/(?:png|jpeg)\b/i.test(response.headers.get("content-type") || "")) throw new Error("题图加载失败");
+  const blob = await response.blob();
+  const src = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+  if (signal?.aborted || token !== sessionToken()) throw new Error("已切换题目或用户");
+  return src;
+}
+
+function showQuestionFigure(img) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "question-lightbox";
+  dialog.setAttribute("aria-label", "查看题图");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "button ghost small";
+  close.textContent = "关闭";
+  close.onclick = () => dialog.close();
+  const photo = document.createElement("img");
+  photo.alt = img.alt;
+  photo.src = img.src;
+  photo.onclick = () => photo.classList.toggle("actual-size");
+  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+  dialog.append(close, photo);
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+let activeFigures;
+function bindQuestionFigures(root, signal) {
+  for (const button of root.querySelectorAll(".question-zoom")) {
+    const img = button.querySelector("img");
+    const asset = img.dataset.paperImage;
+    const load = async () => {
+      button.disabled = true;
+      button.replaceChildren(img);
+      img.alt = "正在加载题图…";
+      try {
+        img.src = await paperImageData(asset, signal);
+        img.alt = button.getAttribute("aria-label").slice(2);
+        await img.decode();
+        button.onclick = () => showQuestionFigure(img);
+      } catch {
+        if (signal.aborted) return;
+        button.textContent = "题图加载失败，点击重试";
+        button.onclick = load;
+      } finally { button.disabled = false; }
+    };
+    if (asset) load();
+    else button.onclick = () => showQuestionFigure(img);
+  }
+}
+
 function normalizeQuestion(input, index, sourceType = "json") {
   const choices = Array.isArray(input.choices)
     ? input.choices
@@ -915,26 +1019,21 @@ function normalizeQuestion(input, index, sourceType = "json") {
     chapter: plainText(input.chapter),
     difficulty: plainText(input.difficulty) || "基础",
     type: isSubjective ? "subjective" : isMultiple ? "multiple-choice" : "single-choice",
-    stem: sanitizeHtml(input.stem),
+    paperLabel: plainText(input.paperLabel),
+    stem: input.paperLabel ? String(input.stem || "").trim() : sanitizeHtml(input.stem),
     choices: isSubjective ? [] : cleanedChoices,
+    choiceLabels: Array.isArray(input.choiceLabels) ? input.choiceLabels : [],
     answer,
     answerMode,
     answerText: sanitizeHtml(input.answerText || input.referenceAnswer || (isSubjective ? input.answer : "")),
-    explanation: sanitizeHtml(input.explanation) || (answerMode === "practice-only" ? "" : "暂无解析。"),
+    explanation: (input.paperLabel ? String(input.explanation || "").trim() : sanitizeHtml(input.explanation)) || (answerMode === "practice-only" ? "" : "暂无解析。"),
     tags: parseTags(input.tags),
     source: plainText(input.source),
     teacher: plainText(input.teacher),
     subject: normalizedCourse,
     knowledgePoints: parseTags(input.knowledgePoints),
-    images: Array.isArray(input.images)
-      ? input.images
-          .map((image) => ({
-            alt: plainText(image?.alt) || "题图",
-            src: String(image?.src || "").trim(),
-            status: plainText(image?.status) || "remote",
-          }))
-          .filter((image) => image.src)
-      : [],
+    images: questionFigures(input.images),
+    answerImages: questionFigures(input.answerImages),
     reviewStatus: plainText(input.reviewStatus) || "verified",
     sourceNumber: Number.isInteger(input.sourceNumber) ? input.sourceNumber : null,
   };
@@ -1103,7 +1202,7 @@ function materialCourseMatches(activeCourse, course) {
 
 function materialCoursesForTrack(track) {
   return {
-    undergraduate: ["高等数学", "线性代数", "概率论", "实变函数", "数据分析", "大学物理", "近代史纲"],
+    undergraduate: ["自动控制原理", "现代控制工程", "高等数学", "线性代数", "概率论", "实变函数", "数据分析", "大学物理", "近代史纲"],
     postgraduate: ["考研数学", "考研高数", "考研英语", "考研政治", "经验分享", "数学一", "数学二", "数学三"],
     cet: ["四六级"],
     modeling: ["数学建模"],
@@ -1396,11 +1495,12 @@ async function loadBaseQuestions() {
     "data-analysis-questions.json",
     "postgraduate-math-questions.json",
     "question-bank-verified.json",
+    "control-questions.json",
   ];
   const loaded = await Promise.all(
     files.map(async (file) => {
       const response = await fetch(file, { cache: "no-store" });
-      if (!response.ok) {
+      if (!response.ok || response.headers?.get?.("content-type")?.includes("text/html")) {
         if (file === "questions.json") throw new Error("默认题库加载失败");
         return [];
       }
@@ -1409,7 +1509,18 @@ async function loadBaseQuestions() {
       return source.map((question, index) => normalizeQuestion(question, index, "json"));
     }),
   );
-  return loaded.flat();
+  const entries = loaded.flat();
+  const legacy = entries.filter(row => row.images.some(image => image.src?.startsWith("https://cdn.mathpix.com/")));
+  if (legacy.length) {
+    const response = await fetch("materials/question-bank/legacy-figures.json");
+    if (response.ok && response.headers.get("content-type")?.includes("json")) {
+      const available = await response.json();
+      for (const row of legacy) for (const image of row.images) {
+        if (paperAsset.test(available[image.src])) image.asset = available[image.src];
+      }
+    }
+  }
+  return entries;
 }
 
 function practiceLocationKey() {
@@ -1502,6 +1613,7 @@ function refreshChapterOptions() {
 function applyFilters({ announce = false } = {}) {
   const source = getAccessibleQuestions();
   const keyword = els.search.value.trim().toLowerCase();
+  const terms = keyword.split(/\s+/).filter(Boolean);
   const course = els.course.value;
   const chapter = els.chapter.value;
   const difficulty = els.difficulty.value;
@@ -1518,7 +1630,7 @@ function applyFilters({ announce = false } = {}) {
   state.filtered = source.filter((q) => {
     const text = `${q.course} ${q.subject} ${q.chapter} ${q.difficulty} ${plainText(q.stem)} ${q.tags.join(" ")} ${(q.knowledgePoints || []).join(" ")}`.toLowerCase();
     return (
-      (!keyword ? (!cosmosKeywords.length || cosmosKeywords.some((value) => text.includes(value))) : text.includes(keyword)) &&
+      (!keyword ? (cosmosPracticeQuestionIds || !cosmosKeywords.length || cosmosKeywords.some((value) => text.includes(value))) : terms.every(term => text.includes(term))) &&
       (course === "all" || courseMatches(q, course)) &&
       (chapter === "all" || q.chapter === chapter) &&
       (difficulty === "all" || q.difficulty === difficulty) &&
@@ -1575,6 +1687,7 @@ function renderStats() {
 
 // The index is a text outline. Keep typesetting and source markup in the question pane.
 function questionIndexLabel(question) {
+  if (question.paperLabel) return question.paperLabel + "　" + (question.tags[0] || question.chapter);
   const firstLine = plainText(question.stem).split(/\n/, 1)[0]
     .replace(/^\s*\d+\s*[.．、]\s*/, "").trim();
   const heading = firstLine.split(/[$\\]|<[^>]+>/, 1)[0].trim();
@@ -1697,6 +1810,9 @@ function renderQuestionList() {
 }
 
 function renderQuestion() {
+  activeFigures?.abort();
+  activeFigures = new AbortController();
+  document.querySelector("dialog.question-lightbox[open]")?.close();
   const question = questions.find((q) => q.id === state.currentId);
 
   if (!isLoggedIn()) {
@@ -1741,22 +1857,16 @@ function renderQuestion() {
   const knowledgePoints = Array.isArray(question.knowledgePoints) ? question.knowledgePoints.filter(Boolean) : [];
   const visibleKnowledgePoints = knowledgePoints.slice(0, 3);
   const extraKnowledgePoints = knowledgePoints.slice(3);
-  const questionImages = Array.isArray(question.images)
-    ? question.images.filter((image) => image?.src).map((image) => `
-        <figure class="question-figure">
-          <img src="${escapeAttribute(image.src)}" alt="${escapeAttribute(image.alt || "题图")}" loading="lazy" decoding="async" />
-          ${image.alt ? `<figcaption>${escapeHtml(image.alt)}</figcaption>` : ""}
-        </figure>
-      `).join("")
-    : "";
+  const questionImages = question.paperLabel ? "" : question.images.map(figureMarkup).join("");
 
   els.questionPanel.innerHTML = `
     <div class="question-topline">
       <div class="tags">
-        <span class="tag">${question.course}</span>
+        <span class="tag">${escapeHtml(question.course)}</span>
         ${question.subject && question.subject !== question.course ? `<span class="tag subject-tag">${escapeHtml(question.subject)}</span>` : ""}
-        <span class="tag">${question.chapter}</span>
-        <span class="tag difficulty">${question.difficulty}</span>
+        <span class="tag">${escapeHtml(question.chapter)}</span>
+        <span class="tag difficulty">${escapeHtml(question.difficulty)}</span>
+        ${question.paperLabel ? `<span class="tag source-tag">${escapeHtml(question.source)}</span>` : ""}
         ${question.teacher ? `<span class="tag source-tag">${escapeHtml(question.teacher)}</span>` : ""}
         ${question.reviewStatus === "needs-review" && isAdmin() ? `<span class="tag review-tag">待复核</span>` : ""}
         ${approvedSolutionCount ? `<span class="tag">公开解法 ${approvedSolutionCount}</span>` : ""}
@@ -1771,7 +1881,7 @@ function renderQuestion() {
         ${extraKnowledgePoints.length ? `<details class="knowledge-more"><summary>+${extraKnowledgePoints.length}</summary><div>${extraKnowledgePoints.map((point) => `<span class="knowledge-chip">${escapeHtml(point)}</span>`).join("")}</div></details>` : ""}
       </div>
     ` : ""}
-    <div class="question-stem">${renderMathHtml(question.stem)}</div>
+    <div class="question-stem">${question.paperLabel ? renderPaperPart(question.stem, question.images) : renderMathHtml(question.stem)}</div>
     ${questionImages ? `<div class="question-figures" aria-label="题目配图">${questionImages}</div>` : ""}
     ${
       isSubjective
@@ -1795,7 +1905,7 @@ function renderQuestion() {
                   : "";
                 return `
                   <button class="choice${checked}${verdict}" type="button" data-choice="${index}">
-                    <span class="choice-letter">${String.fromCharCode(65 + index)}</span>
+                    <span class="choice-letter">${choiceLetter(question, index)}</span>
                     <span>${renderMathHtml(choice)}</span>
                   </button>
                 `;
@@ -1885,16 +1995,18 @@ function renderQuestion() {
     render();
   });
   document.querySelector("#bookmarkBtn").addEventListener("click", () => toggleBookmark(question.id));
+  bindQuestionFigures(els.questionPanel, activeFigures.signal);
   scheduleMathTypeset(els.questionPanel);
 }
 
 function buildFeedback(question, saved) {
   if (isPracticeOnlyQuestion(question)) {
     const selected = Array.isArray(saved?.selected) ? saved.selected : Number.isInteger(saved?.selected) ? [saved.selected] : [];
-    const choiceText = selected.length ? ` 已记录你的选择：${selected.map((item) => String.fromCharCode(65 + item)).join("、")}。` : "";
+    const choiceText = selected.length ? ` 已记录你的选择：${selected.map((item) => choiceLetter(question, item)).join("、")}。` : "";
     return `<strong>本题为纯练习题，已记录完成。</strong>${choiceText}`;
   }
   if (question.type === "subjective") {
+    if (question.paperLabel) return "<strong>参考解答</strong>" + renderPaperPart(question.explanation, question.answerImages);
     const answer = question.answerText
       ? `<strong>参考答案：</strong><br />${renderMathHtml(question.answerText)}<br /><br />`
       : "";
@@ -1903,8 +2015,8 @@ function buildFeedback(question, saved) {
 
   const answerIndexes = Array.isArray(question.answer) ? question.answer : [question.answer];
   const selectedIndexes = Array.isArray(saved.selected) ? saved.selected : [saved.selected];
-  const correctLetter = answerIndexes.map((item) => String.fromCharCode(65 + item)).join("、");
-  const selectedLetter = selectedIndexes.map((item) => String.fromCharCode(65 + item)).join("、");
+  const correctLetter = answerIndexes.map((item) => choiceLetter(question, item)).join("、");
+  const selectedLetter = selectedIndexes.map((item) => choiceLetter(question, item)).join("、");
   const title = saved.correct ? "回答正确" : `回答错误，你选择了 ${selectedLetter}`;
   return `<strong>${title}。</strong> 正确答案：${correctLetter}。<br />${renderMathHtml(question.explanation)}`;
 }
@@ -2528,22 +2640,40 @@ function questionAnswerText(question) {
   if (isPracticeOnlyQuestion(question)) return "纯练习题（不附答案）";
   if (question.type === "subjective") return question.answerText || "见解析";
   if (Array.isArray(question.answer)) {
-    return question.answer.map((item) => String.fromCharCode(65 + item)).join("、");
+    return question.answer.map((item) => choiceLetter(question, item)).join("、");
   }
-  return String.fromCharCode(65 + question.answer);
+  return choiceLetter(question, question.answer);
 }
 
 function isLongAnswerQuestion(question) {
   return question.type === "subjective" || !question.choices?.length;
 }
 
-function renderExerciseQuestion(question, index) {
+// Only embed the selected exercises. Keep the authenticated images out of localStorage.
+async function collectBookImages(selected) {
+  const sources = new Map();
+  for (const question of selected) {
+    for (const { asset } of [...question.images, ...question.answerImages]) {
+      if (asset && !sources.has(asset)) sources.set(asset, await paperImageData(asset));
+    }
+  }
+  return sources;
+}
+
+function bookFigure(image, sources) {
+  const src = sources.get(image.asset) || image.src;
+  if (!src) throw new Error("题图缺失，请重试。");
+  return '<figure><img src="' + escapeAttribute(src) + '" alt="' + escapeAttribute(image.alt) + '">' +
+    (image.alt && image.alt !== "题图" ? "<figcaption>" + renderMathHtml(image.alt) + "</figcaption>" : "") + "</figure>";
+}
+
+function renderExerciseQuestion(question, index, sources) {
   const longAnswer = isLongAnswerQuestion(question);
   const choices = longAnswer
     ? ""
     : `<ol class="book-choices">
         ${question.choices
-          .map((choice, choiceIndex) => `<li><span>${String.fromCharCode(65 + choiceIndex)}.</span> ${renderMathHtml(choice)}</li>`)
+          .map((choice, choiceIndex) => `<li><span>${choiceLetter(question, choiceIndex)}.</span> ${renderMathHtml(choice)}</li>`)
           .join("")}
       </ol>`;
   const blankLines = longAnswer ? 10 : 3;
@@ -2554,7 +2684,7 @@ function renderExerciseQuestion(question, index) {
         <strong>${index + 1}</strong>
         <span>${escapeHtml(question.course)} · ${escapeHtml(question.chapter)} · ${escapeHtml(question.difficulty)}</span>
       </div>
-      <div class="book-stem">${renderMathHtml(question.stem)}</div>
+      <div class="book-stem">${renderPaperPart(question.stem, question.images, image => bookFigure(image, sources))}</div>
       ${choices}
       <div class="answer-space" style="--blank-lines:${blankLines}">
         <span>作答区</span>
@@ -2563,7 +2693,7 @@ function renderExerciseQuestion(question, index) {
   `;
 }
 
-function renderAnswerKey(questionsToExport) {
+function renderAnswerKey(questionsToExport, sources) {
   return `
     <section class="answer-key">
       <h2>参考答案</h2>
@@ -2573,7 +2703,7 @@ function renderAnswerKey(questionsToExport) {
             <article>
               <strong>${index + 1}. ${escapeHtml(question.course)} · ${escapeHtml(question.chapter)}</strong>
               <p>答案：${renderMathHtml(questionAnswerText(question))}</p>
-              <p>解析：${renderMathHtml(question.explanation)}</p>
+              ${question.explanation ? "<div>解析</div>" + renderPaperPart(question.explanation, question.answerImages, image => bookFigure(image, sources)) : ""}
             </article>
           `,
         )
@@ -2582,11 +2712,12 @@ function renderAnswerKey(questionsToExport) {
   `;
 }
 
-function buildExerciseBookHtml(questionsToExport, options = {}) {
+async function buildExerciseBookHtml(questionsToExport, options = {}) {
   const exportedAt = new Date();
   const recipient = state.user?.email || "unknown";
   const title = `数理千知习题册（${questionsToExport.length}题）`;
   const grouped = groupQuestionsForExBook(questionsToExport, recipient, exportedAt.toISOString());
+  const sources = await collectBookImages(questionsToExport);
   const questionIndex = new Map(questionsToExport.map((question, index) => [question.id, index]));
   const body = grouped
     .map(
@@ -2598,7 +2729,7 @@ function buildExerciseBookHtml(questionsToExport, options = {}) {
               (chapter) => `
                 <h3>${escapeHtml(chapter.title)}</h3>
                 ${chapter.questions
-                  .map((question) => renderExerciseQuestion(getQuestionById(question.id), questionIndex.get(question.id)))
+                  .map((question) => renderExerciseQuestion(questionsToExport[questionIndex.get(question.id)], questionIndex.get(question.id), sources))
                   .join("")}
               `,
             )
@@ -2717,6 +2848,8 @@ function buildExerciseBookHtml(questionsToExport, options = {}) {
       color: #3948c6;
     }
     .book-stem { font-size: 15px; }
+    .paper-part figure { break-inside: avoid; margin: 8pt auto; text-align: center; }
+    .paper-part img { max-width: 100%; max-height: 100mm; }
     .book-choices {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2765,7 +2898,7 @@ function buildExerciseBookHtml(questionsToExport, options = {}) {
       options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] }
     };
   </script>
-  <script async src="/vendor/mathjax/tex-mml-chtml.js"></script>
+  <script async src="${escapeAttribute(location.origin)}/vendor/mathjax/tex-mml-chtml.js"></script>
 </head>
 <body>
   ${toolbar}
@@ -2778,13 +2911,13 @@ function buildExerciseBookHtml(questionsToExport, options = {}) {
       </div>
     </section>
     ${body}
-    ${renderAnswerKey(questionsToExport)}
+    ${renderAnswerKey(questionsToExport, sources)}
   </main>
 </body>
 </html>`;
 }
 
-function openPrintableQuestionBook() {
+async function openPrintableQuestionBook() {
   const questionsToExport = getExportSelectionOrAlert("生成打印版习题册");
   if (!questionsToExport.length) return;
 
@@ -2794,14 +2927,22 @@ function openPrintableQuestionBook() {
     return;
   }
 
-  localStorage.setItem(PRINT_BOOK_KEY, buildExerciseBookHtml(questionsToExport, { toolbar: true }));
-  const preview = window.open("print-book.html", "_blank");
-  if (!preview) {
-    location.href = "print-book.html";
+  const preview = window.open("", "_blank");
+  try {
+    if (preview) preview.document.body.textContent = "正在整理题目和配图…";
+    const html = await buildExerciseBookHtml(questionsToExport, { toolbar: true });
+    if (!preview) return downloadText("数理千知习题册.html", html, "text/html;charset=utf-8");
+    if (preview.closed) return;
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    preview.location.replace(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    preview?.close();
+    alert(error.message || "生成习题册失败，请重试。");
   }
 }
 
-function exportWordQuestionBook() {
+async function exportWordQuestionBook() {
   const questionsToExport = getExportSelectionOrAlert("导出 Word 习题册");
   if (!questionsToExport.length) return;
 
@@ -2811,7 +2952,9 @@ function exportWordQuestionBook() {
     return;
   }
 
-  const html = buildExerciseBookHtml(questionsToExport);
+  let html;
+  try { html = await buildExerciseBookHtml(questionsToExport); }
+  catch (error) { return alert(error.message || "生成习题册失败，请重试。"); }
   downloadText(`数理千知习题册-${questionsToExport.length}题.doc`, `\uFEFF${html}`, "application/msword;charset=utf-8");
 }
 
@@ -2836,7 +2979,7 @@ function groupQuestionsForExBook(questionsToExport, recipient, exportedAt) {
       difficulty: question.difficulty,
       stem: question.stem,
       choices: question.choices.map((choice, index) => ({
-        key: String.fromCharCode(65 + index),
+        key: choiceLetter(question, index),
         text: choice,
       })),
       answer: questionAnswerText(question),
@@ -2909,6 +3052,22 @@ function showExportBlocked(decision) {
   }
 }
 
+async function downloadExBook(book, selected) {
+  const images = await collectBookImages(selected);
+  const byId = new Map(selected.map(q => [q.id, q]));
+  for (const section of book.sections) for (const chapter of section.chapters) {
+    for (const item of chapter.questions) {
+      const q = byId.get(item.id);
+      for (const key of ["images", "answerImages"]) {
+        if (q?.[key]?.length) item[key] = q[key].map(({src, asset, alt, line}) => ({
+          src: images.get(asset) || src, alt, line,
+        }));
+      }
+    }
+  }
+  downloadText(`数理千知题库-${selected.length}题.exbook.json`, JSON.stringify(book, null, 2), "application/json;charset=utf-8");
+}
+
 async function exportExBook() {
   if (!isLoggedIn()) {
     openAuthModal("登录后才能导出 ExBook。");
@@ -2936,8 +3095,7 @@ async function exportExBook() {
           origin: location.origin + location.pathname,
         },
       });
-      const payload = JSON.stringify(result.exbook, null, 2);
-      downloadText(`数理千知题库-${questionsToExport.length}题.exbook.json`, payload, "application/json;charset=utf-8");
+      await downloadExBook(result.exbook, questionsToExport);
     } catch (error) {
       alert(error.message || "导出失败，请稍后再试。");
     }
@@ -2946,8 +3104,7 @@ async function exportExBook() {
 
   const exportedAt = new Date().toISOString();
   const recipient = state.user?.email || "unknown";
-  const payload = JSON.stringify(
-    {
+  const book = {
       format: "ExBook",
       version: 1,
       book: {
@@ -2975,11 +3132,9 @@ async function exportExBook() {
         courses: unique(questionsToExport.map((question) => question.course)),
       },
       sections: groupQuestionsForExBook(questionsToExport, recipient, exportedAt),
-    },
-    null,
-    2,
-  );
-  downloadText(`数理千知题库-${questionsToExport.length}题.exbook.json`, payload, "application/json;charset=utf-8");
+  };
+  try { await downloadExBook(book, questionsToExport); }
+  catch (error) { alert(error.message || "生成习题册失败，请重试。"); }
 }
 
 function clearImportedQuestions() {
@@ -3501,6 +3656,31 @@ function routeDefinitions() {
         { title: "数理统计的基本概念", aliases: ["数理统计", "绕计量及其分布"], keywords: ["数理统计的基本概念", "数理统计", "绕计量及其分布", "统计量", "抽样分布"] },
         { title: "参数估计", aliases: ["参数佑计与微改检验"], keywords: ["参数估计", "参数佑计", "点估计", "区间估计", "估计量"] },
         { title: "假设检验", aliases: ["参数估计与假设检验", "参数佑计与微改检验"], keywords: ["假设检验", "微改检验", "显著性检验", "检验统计量"] },
+      ],
+    },
+    {
+      id: "automatic-control",
+      title: "自动控制原理",
+      course: "自动控制原理",
+      subjectKeywords: ["自控", "自动控制理论", "经典控制", "自动控制原理"],
+      chapters: [
+        { title: "系统建模", keywords: ["传递函数", "信号流图", "数学模型", "电路建模"] },
+        { title: "时域分析", keywords: ["稳态误差", "动态特性", "阶跃响应", "劳斯判据"] },
+        { title: "根轨迹法", keywords: ["根轨迹", "分离点", "渐近线"] },
+        { title: "频域分析", keywords: ["频率响应", "频域法", "伯德图", "奈奎斯特", "Nyquist", "Bode"] },
+        { title: "离散控制系统", keywords: ["离散系统", "采样", "脉冲传递函数", "Z变换"] },
+        { title: "非线性系统", keywords: ["相平面", "描述函数", "相轨迹"] },
+      ],
+    },
+    {
+      id: "modern-control",
+      title: "现代控制工程",
+      course: "现代控制工程",
+      subjectKeywords: ["现代控制理论", "现控", "现代控制工程"],
+      chapters: [
+        { title: "状态空间法", keywords: ["状态空间", "状态转移矩阵", "极点配置", "能控性", "能观性", "观测器"] },
+        { title: "李雅普诺夫稳定性", keywords: ["Lyapunov", "李雅普诺夫", "李亚普诺夫", "李雅普诺夫法"] },
+        { title: "最优控制", keywords: ["变分法", "极大值原理", "二次型最优控制", "最优轨迹"] },
       ],
     },
   ];
@@ -4101,7 +4281,7 @@ function routeTo(route) {
   }
 }
 
-function jumpToPractice(course, chapter, routeId = null) {
+function jumpToPractice(course, chapter, routeId = null, scope = null) {
   if (!isLoggedIn()) {
     routeTo("practice");
     openAuthModal("登录后才能进入题库。");
@@ -4110,14 +4290,14 @@ function jumpToPractice(course, chapter, routeId = null) {
 
   els.course.value = course || "all";
   refreshChapterOptions();
-  els.chapter.value = chapter || "all";
+  els.chapter.value = [...els.chapter.options].some(option => option.value === chapter) ? chapter : "all";
   els.difficulty.value = "all";
   els.search.value = "";
   state.onlyBookmarks = false;
   state.cosmosReviewActive = false;
   state.cosmosReviewIds = [];
-  state.cosmosPracticeFilter = null;
-  if (typeof routeId === "string" && routeId.trim()) {
+  state.cosmosPracticeFilter = scope;
+  if (typeof routeId === "string" && routeId.trim() && state.progress.currentRouteId !== routeId.trim()) {
     state.progress.currentRouteId = routeId.trim();
     saveProgress();
   }
@@ -4596,34 +4776,47 @@ function decorateUniverseGalaxies(galaxies, journals = []) {
   });
 }
 
+// Use the same chapter scope as the practice dropdown. Older course outlines
+// can still find topics by alias when they have no exact chapter in the bank.
+function chapterBank(courseQuestions, chapter) {
+  const label = chapter?.label || chapterTitle(chapter);
+  const exact = courseQuestions.filter(q => q.chapter === label);
+  return exact.length ? exact : courseQuestions;
+}
+
 function buildCosmosRoutes(routes, materials) {
   const buildChapterAction = window.ShuliExperience?.buildChapterAction;
   if (typeof buildChapterAction !== "function") return routes;
-  return (Array.isArray(routes) ? routes : []).map((route) => ({
-    ...route,
-    chapters: (Array.isArray(route.chapters) ? route.chapters : []).map((chapter) => {
-      const source = typeof chapter === "string" ? { label: chapter, keywords: chapterKeywords(chapter) } : { ...(chapter || {}) };
-      if (!source.label && source.title) source.label = source.title;
-      const aliases = Array.isArray(source.aliases) ? source.aliases.filter((value) => typeof value === "string" && value.trim()) : [];
-      const keywords = Array.isArray(source.keywords) ? source.keywords.filter((value) => typeof value === "string" && value.trim()) : [];
-      source.aliases = [...new Set(aliases.map((value) => value.trim()))];
-      source.keywords = [...new Set([...source.aliases, ...keywords.map((value) => value.trim())])];
-      const action = buildChapterAction({
-        route,
-        chapter: source,
-        questions,
-        materials,
-        progress: state.progress,
-        includeCounts: true,
-      });
-      return {
-        ...source,
-        questionCount: action.questionCount,
-        materialCount: action.materialCount,
-        reviewCount: action.reviewCount,
-      };
-    }),
-  }));
+  const accessible = getAccessibleQuestions();
+  return (Array.isArray(routes) ? routes : []).map((route) => {
+    const courseQuestions = accessible.filter(q => courseMatches(q, route.course));
+    return {
+      ...route,
+      questionCount: courseQuestions.length,
+      chapters: (Array.isArray(route.chapters) ? route.chapters : []).map((chapter) => {
+        const source = typeof chapter === "string" ? { label: chapter, keywords: chapterKeywords(chapter) } : { ...(chapter || {}) };
+        if (!source.label && source.title) source.label = source.title;
+        const aliases = Array.isArray(source.aliases) ? source.aliases.filter((value) => typeof value === "string" && value.trim()) : [];
+        const keywords = Array.isArray(source.keywords) ? source.keywords.filter((value) => typeof value === "string" && value.trim()) : [];
+        source.aliases = [...new Set(aliases.map((value) => value.trim()))];
+        source.keywords = [...new Set([...source.aliases, ...keywords.map((value) => value.trim())])];
+        const action = buildChapterAction({
+          route,
+          chapter: source,
+          questions: chapterBank(courseQuestions, source),
+          materials,
+          progress: state.progress,
+          includeCounts: true,
+        });
+        return {
+          ...source,
+          questionCount: action.questionCount,
+          materialCount: action.materialCount,
+          reviewCount: action.reviewCount,
+        };
+      }),
+    };
+  });
 }
 
 function buildCosmosAction(payload, routes, materials) {
@@ -4635,7 +4828,7 @@ function buildCosmosAction(payload, routes, materials) {
   return buildChapterAction({
     route,
     chapter: source.chapter,
-    questions,
+    questions: chapterBank(getAccessibleQuestions().filter(q => courseMatches(q, route.course)), source.chapter),
     materials,
     progress: state.progress,
   });
@@ -4643,33 +4836,27 @@ function buildCosmosAction(payload, routes, materials) {
 
 function persistCosmosRoute(action) {
   const routeId = typeof action?.routeId === "string" ? action.routeId.trim() : "";
-  if (!routeId || !isLoggedIn()) return;
+  if (!routeId || !isLoggedIn() || routeId === state.progress.currentRouteId) return;
   state.progress.currentRouteId = routeId;
   saveProgress();
 }
 
 function openCosmosPractice(action) {
   if (!action) return routeTo("practice");
-  persistCosmosRoute(action);
   const filter = action.practiceFilter || {};
   const course = typeof filter.course === "string" && filter.course.trim() ? filter.course.trim() : "all";
   const chapter = typeof filter.chapter === "string" && filter.chapter.trim() ? filter.chapter.trim() : "all";
-  const hasChapterOption = [...(els.chapter?.options || [])].some((optionItem) => optionItem.value === chapter);
-  jumpToPractice(course, hasChapterOption ? chapter : "all", action.routeId);
   const keywords = Array.isArray(filter.keywords)
     ? filter.keywords.filter((value) => typeof value === "string" && value.trim())
     : [];
   const hasPracticeQuestionIds = Array.isArray(action.practiceQuestionIds);
-  state.cosmosPracticeFilter = {
+  const scope = {
     course,
     chapter,
     keywords: keywords.length ? keywords : chapter !== "all" ? [chapter] : [],
     ...(hasPracticeQuestionIds ? { practiceQuestionIds: [...new Set(action.practiceQuestionIds.map((id) => String(id || "").trim()).filter(Boolean))] } : {}),
   };
-  if (!hasChapterOption && chapter !== "all") {
-    els.search.value = "";
-  }
-  applyFilters();
+  jumpToPractice(course, chapter, action.routeId, scope);
 }
 
 async function openCosmosMaterial(action) {
@@ -4695,7 +4882,6 @@ async function openCosmosMaterial(action) {
 
 function openCosmosReview(action) {
   if (!action) return routeTo("practice");
-  persistCosmosRoute(action);
   const filter = action.practiceFilter || {};
   jumpToPractice(filter.course || "all", "all", action.routeId);
   state.cosmosReviewIds = Array.isArray(action.reviewQuestionIds) ? [...action.reviewQuestionIds] : [];
@@ -4789,6 +4975,13 @@ function ensureUniverseArchiveController() {
     root: els.learningUniverseArchive,
     loadSubject: buildUniverseArchive,
     mountResourceBay: mountUniverseResourceBay,
+    onPractice({ galaxy, chapter }) {
+      if (learningCosmosView?.clearSelection) learningCosmosView.clearSelection({ reason: "practice" });
+      else closeUniverseArchive("practice");
+      setPracticeMode("random", { userInitiated: true });
+      if (!chapter) return jumpToPractice(galaxy.course, "all", galaxy.id);
+      openCosmosPractice(buildCosmosAction({ galaxyId: galaxy.id, chapter }, routeDefinitions(), cosmosMaterialSources()));
+    },
     onClose({ reason }) {
       if (["button", "escape"].includes(reason)) learningCosmosView?.clearSelection?.({ reason: `archive-${reason}` });
     },
@@ -4840,6 +5033,7 @@ function refreshUniverseSearch(galaxies) {
       const galaxy = learningUniverseGalaxies.find(item => item.id === result.routeId);
       if (!galaxy) return;
       const chapter = result.kind === "chapter" ? galaxy.chapters.find(item => item.id === result.chapterId) : null;
+      if (learningCosmosView?.focusGalaxy) return learningCosmosView.focusGalaxy(galaxy.id, chapter?.id);
       return openUniverseArchive({ galaxy, chapter }, { tab: "overview" });
     },
   }) || null;
